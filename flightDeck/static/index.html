@@ -42,6 +42,9 @@
       <div class="nav-group">
         <button type="button" class="nav-item" data-view="git"><i class="bi bi-git" aria-hidden="true"></i> Git</button>
       </div>
+      <div class="nav-group">
+        <button type="button" class="nav-item" data-view="util"><i class="bi bi-tools" aria-hidden="true"></i> Utilidades</button>
+      </div>
     </nav>
 
     <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Cambiar entre tema claro y oscuro">
@@ -86,7 +89,8 @@
               <div class="field field-grow">
                 <label for="name">Nombre</label>
                 <input id="name" type="text" autocomplete="off" spellcheck="false" placeholder="Nombre del OSB / SOA"
-                       aria-describedby="nameError">
+                       list="nameList" aria-describedby="nameError">
+                <datalist id="nameList"></datalist>
               </div>
             </div>
             <p class="field-error" id="nameError" role="alert" hidden></p>
@@ -276,9 +280,18 @@
             </div>
           </div>
         </section>
+
+        <!-- Vista: Utilidades (las herramientas las declara el servidor en /api/util/tools) -->
+        <section id="view-util" data-view="util" aria-labelledby="t-util" hidden>
+          <header class="page-head">
+            <h2 id="t-util">Utilidades</h2>
+            <p>Herramientas rápidas para JSON, XML, Base64, JWT, fechas y armado de mensajes.</p>
+          </header>
+          <div id="util-root" class="card"><p class="util-texto">Cargando…</p></div>
+        </section>
       </div>
 
-      <!-- Columna de resultados (compartida por ambas vistas) -->
+      <!-- Columna de resultados (compartida por las vistas de bnTag y Git) -->
       <div class="results">
         <div class="run-bar">
           <button type="button" id="cancel" class="btn" disabled><i class="bi bi-stop-fill" aria-hidden="true"></i><span>Cancelar</span></button>

@@ -10,12 +10,17 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import bntag_runner as bntag
 from . import git_runner as git
+from . import utilidades_web as utilidades
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 TOKEN = secrets.token_urlsafe(24)
 MAX_BODY = 16 * 1024
+# Utilidades: 2 campos de hasta 1 MB (JSON/XML A y B); JSON puede escapar hasta ~6x.
+MAX_BODY_UTIL = 12 * 1024 * 1024
 
 RE_JOB = re.compile(r"^/api/jobs/([0-9a-f]+)/(events|cancel)$")
+RE_UTIL_RUN = re.compile(r"^/api/util/([a-z0-9_]+)/([a-z_]+)$")
+RE_UTIL_JOB = re.compile(r"^/api/util/jobs/([0-9a-f]+)$")
 GIT_OPS = ("add", "restore", "commit", "push")
 
 
@@ -68,9 +73,19 @@ class Handler(BaseHTTPRequestHandler):
             self._static(path[len("/static/"):])
         elif path == "/api/bntag/config":
             self._json(200, bntag.environment_status())
+        elif path == "/api/bntag/projects":
+            kind = parse_qs(url.query).get("kind", [""])[0]
+            if kind not in ("osb", "soa"):
+                self._json(400, {"error": "kind debe ser 'osb' o 'soa'"})
+            else:
+                self._json(200, {"projects": bntag.list_projects(kind)})
         elif path == "/api/git/status":
             repo = parse_qs(url.query).get("path", [""])[0]
             self._git(lambda: git.status(repo))
+        elif path == "/api/util/tools":
+            self._html(utilidades.herramientas_html())
+        elif RE_UTIL_JOB.match(path):
+            self._html(utilidades.sondeo(RE_UTIL_JOB.match(path).group(1)))
         else:
             m = RE_JOB.match(path)
             if m and m.group(2) == "events":
@@ -126,6 +141,10 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/git/") and path[len("/api/git/"):] in GIT_OPS:
             self._git_op(path[len("/api/git/"):])
             return
+        m = RE_UTIL_RUN.match(path)
+        if m:
+            self._util_run(m.group(1), m.group(2))
+            return
         m = RE_JOB.match(path)
         if m and m.group(2) == "cancel":
             job = bntag.get_job(m.group(1))
@@ -137,11 +156,22 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._json(404, {"error": "No encontrado"})
 
-    def _body(self) -> dict | None:
+    def _html(self, fragmento: str, status: int = 200) -> None:
+        self._send(status, fragmento.encode("utf-8"), "text/html; charset=utf-8")
+
+    def _util_run(self, slug: str, accion: str) -> None:
+        req = self._body(MAX_BODY_UTIL)
+        if req is None:
+            return
+        # Errores de entrada: HTTP 200 con el aviso en el fragmento (el cliente solo
+        # reemplaza el panel de resultado con respuestas 2xx).
+        self._html(utilidades.ejecutar(slug, accion, req))
+
+    def _body(self, limit: int = MAX_BODY) -> dict | None:
         """Lee el body JSON (objeto). Responde 400 y devuelve None si es inválido."""
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length > MAX_BODY:
+            if length < 0 or length > limit:
                 raise ValueError
             req = json.loads(self.rfile.read(length) or b"{}")
             if not isinstance(req, dict):

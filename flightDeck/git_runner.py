@@ -28,17 +28,7 @@ class GitError(Exception):
 
 def default_repo() -> str:
     """Ruta por defecto: `osb.dir` de config/application.properties (la que usa bnTag)."""
-    props = bntag_runner.bntag_home() / "config" / "application.properties"
-    try:
-        for line in props.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if line.startswith("osb.dir") and "=" in line:
-                key, value = line.split("=", 1)
-                if key.strip() == "osb.dir":
-                    return value.strip()
-    except OSError:
-        pass
-    return ""
+    return bntag_runner.read_property("osb.dir")
 
 
 def _repo_dir(path: str) -> Path:

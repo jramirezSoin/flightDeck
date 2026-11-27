@@ -34,6 +34,7 @@ function showView(name) {
   });
   document.body.dataset.view = name;  // el CSS oculta pre-vuelo/pasos en la vista Git
   if (name === "git" && !gitLoaded) gitRefresh();
+  if (name === "util") utilLoad();
 }
 document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
 
@@ -48,8 +49,28 @@ function refreshForm() {
     $("scopeGit").checked = true;
     $("doCompile").checked = true;
   }
+  loadProjects();
   refreshCommands();
 }
+
+// Sugerencias del campo Nombre: carpetas de osb.dir / soa.dir según el Tipo.
+async function loadProjects() {
+  const kind = $("target").value;
+  try {
+    const resp = await fetch("/api/bntag/projects?kind=" + encodeURIComponent(kind));
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if ($("target").value !== kind) return;  // respuesta obsoleta: cambió el Tipo
+    const list = $("nameList");
+    list.innerHTML = "";
+    (data.projects || []).forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p;
+      list.appendChild(opt);
+    });
+  } catch (e) { /* sin sugerencias: el campo sigue siendo texto libre */ }
+}
+$("name").addEventListener("focus", loadProjects);
 
 // Comando equivalente (los controles están en positivo; el comando usa los flags de consola).
 function installArgs() {
@@ -503,3 +524,98 @@ $("gitCommit").addEventListener("click", async () => {
 });
 
 $("gitPush").addEventListener("click", () => gitOp("push", {}, "push origin dev"));
+
+
+// --- Vista Utilidades --------------------------------------------------------
+// El servidor declara las herramientas y devuelve fragmentos HTML ya escapados;
+// aquí solo se insertan, se maneja la pestaña activa y el sondeo de tareas.
+let utilLoaded = false;
+
+async function utilLoad() {
+  if (utilLoaded) return;
+  const root = $("util-root");
+  try {
+    const resp = await fetch("/api/util/tools");
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    root.innerHTML = await resp.text();
+    utilLoaded = true;
+    const first = root.querySelector(".util-tab");
+    if (first) utilTab(first.dataset.tool);
+  } catch (err) {
+    root.textContent = "No se pudieron cargar las utilidades.";
+  }
+}
+
+function utilTab(slug) {
+  document.querySelectorAll("#util-root .util-tab").forEach((t) => {
+    const on = t.dataset.tool === slug;
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  document.querySelectorAll("#util-root .util-panel").forEach((p) => { p.hidden = p.dataset.tool !== slug; });
+}
+
+// Sondea /api/util/jobs/<id> mientras el fragmento traiga data-poll; `seq` descarta sondeos viejos.
+function utilPoll(out, seq) {
+  const el = out.querySelector("[data-poll]");
+  if (!el) return;
+  setTimeout(async () => {
+    if (out.dataset.seq !== seq) return;
+    try {
+      const resp = await fetch(el.dataset.poll);
+      if (out.dataset.seq !== seq) return;
+      out.innerHTML = await resp.text();
+    } catch (err) {
+      out.textContent = "Se perdió la conexión con FlightDeck.";
+      return;
+    }
+    utilPoll(out, seq);
+  }, Number(el.dataset.ms) || 1000);
+}
+
+function utilFormData(form) {
+  const body = {};
+  for (const c of form.elements) {
+    if (!c.name || c.type === "submit") continue;
+    body[c.name] = c.type === "checkbox" ? c.checked : c.value;
+  }
+  return body;
+}
+
+$("util-root").addEventListener("click", (ev) => {
+  const tab = ev.target.closest(".util-tab");
+  if (tab) { utilTab(tab.dataset.tool); return; }
+  const now = ev.target.closest(".util-ahora");
+  if (!now) return;
+  const input = now.parentElement.querySelector("input");
+  if (now.dataset.ahora === "timestamp") {
+    const unit = now.closest("form").elements.unidad;
+    input.value = unit && unit.value === "ms" ? String(Date.now()) : String(Math.floor(Date.now() / 1000));
+  } else {
+    // Hora de Costa Rica (UTC-6 fijo, sin horario de verano), formato ISO sin zona.
+    input.value = new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
+  }
+  input.focus();
+});
+
+$("util-root").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const form = ev.target;
+  const accion = ev.submitter && ev.submitter.value;
+  if (!accion) return;
+  const out = form.parentElement.querySelector(".util-resultado");
+  const seq = String(Date.now());
+  out.dataset.seq = seq;
+  const buttons = form.querySelectorAll("button[type=submit]");
+  buttons.forEach((b) => { b.disabled = true; });
+  try {
+    const resp = await post(`/api/util/${encodeURIComponent(form.dataset.slug)}/${encodeURIComponent(accion)}`, utilFormData(form));
+    out.innerHTML = resp.ok ? await resp.text() : "";
+    if (!resp.ok) out.textContent = "Error " + resp.status + " del servidor.";
+  } catch (err) {
+    out.textContent = "No se pudo contactar a FlightDeck.";
+  } finally {
+    buttons.forEach((b) => { b.disabled = false; });
+  }
+  utilPoll(out, seq);
+});

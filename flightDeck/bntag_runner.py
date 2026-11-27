@@ -65,6 +65,37 @@ def environment_status() -> dict:
     }
 
 
+def read_property(key: str) -> str:
+    """Valor de `key` en config/application.properties ('' si no existe o no se puede leer)."""
+    props = bntag_home() / "config" / "application.properties"
+    try:
+        for line in props.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line[0] in "#!" or "=" not in line:
+                continue
+            k, value = line.split("=", 1)
+            if k.strip() == key:
+                return value.strip()
+    except OSError:
+        pass
+    return ""
+
+
+def list_projects(kind: str) -> list[str]:
+    """Nombres de las carpetas de proyecto en osb.dir / soa.dir (para autocompletar)."""
+    if kind not in ("osb", "soa"):
+        raise RunError("kind debe ser 'osb' o 'soa'")
+    value = read_property(f"{kind}.dir").replace("\\\\", "\\")  # escape estilo .properties
+    if not value:
+        return []
+    root = Path(value)
+    try:
+        names = [p.name for p in root.iterdir() if p.is_dir() and NAME_RE.match(p.name) and not p.name.startswith(".")]
+    except OSError:
+        return []
+    return sorted(names, key=str.lower)
+
+
 def validate_request(req: dict) -> tuple[list[str], list[str]]:
     """Valida la petición y devuelve (args de bnTag, pasos esperados)."""
     target = req.get("target")
