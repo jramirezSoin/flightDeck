@@ -12,6 +12,7 @@ import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /** Validaciones del JAR de un OSB. Las reglas se agregan aquí poco a poco. */
@@ -21,6 +22,10 @@ public class OsbJarValidator implements JarValidator {
 
     private static final String BUSINESS_SERVICE_EXT = ".businessservice";
     private static final String HTTP_NS = "http://www.bea.com/wli/sb/transports/http";
+    private static final String TRAN_NS = "http://www.bea.com/wli/sb/transports";
+    private static final String JCA_NS = "http://www.bea.com/wli/sb/transports/jca";
+    private static final String JMS_NS = "http://www.bea.com/wli/sb/transports/jms";
+    private static final int MAX_QUERY_TIMEOUT = 10;
 
     @Override
     public List<String> validate(JarFile jar) {
@@ -36,7 +41,6 @@ public class OsbJarValidator implements JarValidator {
         return errors;
     }
 
-    /** Regla: http:chunked-streaming-mode, si existe, debe ser false. */
     private void validateBusinessService(JarFile jar, JarEntry entry, List<String> errors) {
         String name = entry.getName();
         try (InputStream in = jar.getInputStream(entry)) {
@@ -47,23 +51,136 @@ public class OsbJarValidator implements JarValidator {
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             Document doc = factory.newDocumentBuilder().parse(in);
 
-            NodeList nodes = doc.getElementsByTagNameNS(HTTP_NS, "chunked-streaming-mode");
-            if (nodes.getLength() == 0) {
-                // Sin endpoint HTTP (otro transporte): la regla no aplica.
-                LOG.info("Validación " + name + ": sin chunked-streaming-mode, no aplica");
-                return;
-            }
-            for (int i = 0; i < nodes.getLength(); i++) {
-                String value = nodes.item(i).getTextContent().trim();
-                if (!"false".equals(value)) {
-                    errors.add(name + ": chunked-streaming-mode es '" + value + "' y debe ser 'false'");
-                } else {
-                    LOG.info("Validación " + name + ": chunked-streaming-mode = false (OK)");
-                }
-            }
+            validateChunkedStreaming(doc, name, errors);
+            validateRetry(doc, name, errors);
+            validateTimeout(doc, name, errors);
+            validateWorkmanager(doc, name, errors);
         } catch (Exception e) {
             errors.add(name + ": no se pudo leer el XML ("
                 + (e.getMessage() != null ? e.getMessage() : e.toString()) + ")");
         }
+    }
+
+    /** Regla: http:chunked-streaming-mode, si existe, debe ser false. */
+    private void validateChunkedStreaming(Document doc, String name, List<String> errors) {
+        expectValue(doc, HTTP_NS, "chunked-streaming-mode", "false", name, errors);
+    }
+
+    /** Reglas: tran:retry-count debe ser 0 y tran:retry-interval debe ser 1 (si existen). */
+    private void validateRetry(Document doc, String name, List<String> errors) {
+        expectValue(doc, TRAN_NS, "retry-count", "0", name, errors);
+        expectValue(doc, TRAN_NS, "retry-interval", "1", name, errors);
+    }
+
+    private void validateWorkmanager(Document doc, String name, List<String> errors){
+        expectNoDefault(doc, TRAN_NS, "dispatch-policy", "default", name, errors);
+        expectNoDefault(doc, HTTP_NS, "dispatch-policy", "default", name, errors);
+        expectNoDefault(doc, JMS_NS, "dispatch-policy", "default", name, errors);
+    }
+
+    private void validateTimeout(Document doc, String name, List<String> errors){
+        expectValue(doc, HTTP_NS, "connection-timeout", "1",name, errors);
+        expectTimeout(doc, HTTP_NS, "timeout", name, errors);
+        expectValue(doc, JMS_NS, "jndi-timeout", "1",name, errors);
+        validateQueryTimeout(doc, name, errors);
+    }
+
+    /** Valida que el texto de cada elemento no contenga la palabra "default". */
+    private void expectNoDefault(Document doc, String ns, String tag,
+                                String name, List<String> errors) {
+        NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
+
+        if (nodes.getLength() == 0) {
+            LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
+            return;
+        }
+
+        for (int i = 0; i < nodes.getLength(); i++) {
+            String value = nodes.item(i).getTextContent().trim();
+
+            if (value.toLowerCase(Locale.ROOT).contains("default")) {
+                errors.add(name + ": " + tag + " contiene 'default': '" + value + "'");
+            } else {
+                LOG.info("Validación " + name + ": " + tag + " no contiene 'default' (OK)");
+            }
+        }
+    }
+    
+    /** Compara el texto de cada elemento con el valor esperado; si no existe, la regla no aplica. */
+    private void expectValue(Document doc, String ns, String tag, String expected,
+                             String name, List<String> errors) {
+        NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
+        if (nodes.getLength() == 0) {
+            LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
+            return;
+        }
+        for (int i = 0; i < nodes.getLength(); i++) {
+            String value = nodes.item(i).getTextContent().trim();
+            if (!expected.equals(value)) {
+                errors.add(name + ": " + tag + " es '" + value + "' y debe ser '" + expected + "'");
+            } else {
+                LOG.info("Validación " + name + ": " + tag + " = " + expected + " (OK)");
+            }
+        }
+    }
+
+    private void expectTimeout(Document doc, String ns, String tag,
+                             String name, List<String> errors) {
+        NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
+        if (nodes.getLength() == 0) {
+            LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
+            return;
+        }
+        for (int i = 0; i < nodes.getLength(); i++) {
+            String value = nodes.item(i).getTextContent().trim();
+            try {
+                int timeout = Integer.parseInt(value);
+                if (timeout > MAX_QUERY_TIMEOUT) {
+                    errors.add(name + ": QueryTimeout es '" + value + "' y debe ser <= " + MAX_QUERY_TIMEOUT);
+                } else {
+                    LOG.info("Validación " + name + ": QueryTimeout = " + value + " (OK)");
+                }
+            } catch (NumberFormatException e) {
+                errors.add(name + ": QueryTimeout '" + value + "' no es un número");
+            }
+        }
+    }
+
+    /** Regla: la property JCA QueryTimeout, si existe, debe ser <= 10. */
+    private void validateQueryTimeout(Document doc, String name, List<String> errors) {
+        NodeList props = doc.getElementsByTagNameNS(JCA_NS, "property");
+        boolean found = false;
+        for (int i = 0; i < props.getLength(); i++) {
+            Element prop = (Element) props.item(i);
+            if (!"QueryTimeout".equals(childText(prop, "name"))) {
+                continue;
+            }
+            found = true;
+            String value = childText(prop, "value");
+            try {
+                int timeout = Integer.parseInt(value);
+                if (timeout > MAX_QUERY_TIMEOUT) {
+                    errors.add(name + ": QueryTimeout es '" + value + "' y debe ser <= " + MAX_QUERY_TIMEOUT);
+                } else {
+                    LOG.info("Validación " + name + ": QueryTimeout = " + value + " (OK)");
+                }
+            } catch (NumberFormatException e) {
+                errors.add(name + ": QueryTimeout '" + value + "' no es un número");
+            }
+        }
+        if (!found) {
+            LOG.info("Validación " + name + ": sin QueryTimeout, no aplica");
+        }
+    }
+
+    /** Texto del primer hijo directo jca:<tag> de parent, o "" si no existe. */
+    private static String childText(Element parent, String tag) {
+        NodeList children = parent.getElementsByTagNameNS(JCA_NS, tag);
+        for (int i = 0; i < children.getLength(); i++) {
+            if (children.item(i).getParentNode() == parent) {
+                return children.item(i).getTextContent().trim();
+            }
+        }
+        return "";
     }
 }
