@@ -11,18 +11,38 @@ const STATE_LABEL = {
 let currentJob = null;
 let source = null;
 
-// --- Tema claro / oscuro ----------------------------------------------------
-function applyThemeLabel() {
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  $("theme-label").textContent = dark ? "Tema claro" : "Tema oscuro";
+// --- Tema claro / oscuro y acento (mint / purple) -----------------------------
+// Si la elección coincide con la del sistema se borra, para seguir al SO en vivo (DESIGN.md § 3).
+const root = document.documentElement;
+const systemDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+function store(key, value, fallback) {
+  try { if (value === fallback) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) { /* sin almacenamiento */ }
 }
+function announce(msg) { $("theme-live").textContent = msg; }
 $("theme-toggle").addEventListener("click", () => {
-  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", next);
-  try { localStorage.setItem("fd-theme", next); } catch (e) { /* almacenamiento no disponible */ }
-  applyThemeLabel();
+  const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  root.setAttribute("data-theme", next);
+  store("theme", next, systemDark() ? "dark" : "light");
+  announce(next === "dark" ? "Tema oscuro" : "Tema claro");
 });
-applyThemeLabel();
+$("accent-toggle").addEventListener("click", () => {
+  const next = root.getAttribute("data-accent") === "purple" ? "mint" : "purple";
+  root.setAttribute("data-accent", next);
+  store("accent", next, "mint");
+  announce("Acento " + next);
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch (e) { /* ignorar */ }
+  if (saved !== "light" && saved !== "dark") root.setAttribute("data-theme", systemDark() ? "dark" : "light");
+});
+window.addEventListener("storage", (e) => {
+  if (e.key !== "theme" && e.key !== "accent") return;
+  let t = null, a = null;
+  try { t = localStorage.getItem("theme"); a = localStorage.getItem("accent"); } catch (err) { /* ignorar */ }
+  root.setAttribute("data-theme", t === "light" || t === "dark" ? t : (systemDark() ? "dark" : "light"));
+  root.setAttribute("data-accent", a === "purple" ? "purple" : "mint");
+});
 
 // --- Navegación entre vistas -------------------------------------------------
 function showView(name) {
