@@ -14,6 +14,8 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
+import java.util.Locale;
+import java.util.Map;
 
 /** Validaciones del JAR de un OSB. Las reglas se agregan aquí poco a poco. */
 public class OsbJarValidator implements JarValidator {
@@ -27,6 +29,21 @@ public class OsbJarValidator implements JarValidator {
     private static final String JMS_NS = "http://www.bea.com/wli/sb/transports/jms";
     private static final int MAX_QUERY_TIMEOUT = 10;
 
+    private static final Map<String, String> FILE_FOLDER_RULES = new HashMap<>();
+
+    static {
+        FILE_FOLDER_RULES.put(".wsdl", "WSDLs");
+        FILE_FOLDER_RULES.put(".xmlschema", "Schemas");
+        FILE_FOLDER_RULES.put(".wadl", "WADLs");
+        FILE_FOLDER_RULES.put(".xquery", "Transformations");
+        FILE_FOLDER_RULES.put(".jca", "JCAs");
+        FILE_FOLDER_RULES.put(".proxyservice","ProxyServices");
+        FILE_FOLDER_RULES.put("pipeline", "Pipelines");
+        FILE_FOLDER_RULES.put("dvm","DVMs");
+        FILE_FOLDER_RULES.put("businessservice","BusinessServices");
+    }
+
+
     @Override
     public List<String> validate(JarFile jar) {
         List<String> errors = new ArrayList<>();
@@ -34,11 +51,45 @@ public class OsbJarValidator implements JarValidator {
         Enumeration<JarEntry> entries = jar.entries();
         while (entries.hasMoreElements()) {
             JarEntry entry = entries.nextElement();
-            if (!entry.isDirectory() && entry.getName().toLowerCase().endsWith(BUSINESS_SERVICE_EXT)) {
+
+            if (entry.isDirectory()) {
+                continue;
+            }
+
+            String entryName = entry.getName();
+            String normalizedName = entryName.toLowerCase(Locale.ROOT);
+
+            validateCorrectFolder(normalizedName,errors);
+
+            // Validar Business Services
+            if (normalizedName.endsWith(BUSINESS_SERVICE_EXT)) {
                 validateBusinessService(jar, entry, errors);
             }
         }
+
         return errors;
+    }
+
+    private void validateCorrectFolder(String fileName, List<String> errors){
+            for (Map.Entry<String, String> rule : FILE_FOLDER_RULES.entrySet()) {
+                String extension = rule.getKey();
+                String expectedFolder = rule.getValue();
+
+                if (normalizedName.endsWith(extension)) {
+
+                    String expectedPath = "/" + expectedFolder.toLowerCase(Locale.ROOT) + "/";
+
+                    if (!normalizedName.contains(expectedPath)
+                            && !normalizedName.startsWith(expectedFolder.toLowerCase(Locale.ROOT) + "/")) {
+
+                        errors.add("El archivo " + entryName
+                                + " debe estar ubicado en la carpeta "
+                                + expectedFolder);
+                    }
+
+                    break;
+                }
+            }
     }
 
     private void validateBusinessService(JarFile jar, JarEntry entry, List<String> errors) {
@@ -57,7 +108,7 @@ public class OsbJarValidator implements JarValidator {
             validateWorkmanager(doc, name, errors);
         } catch (Exception e) {
             errors.add(name + ": no se pudo leer el XML ("
-                + (e.getMessage() != null ? e.getMessage() : e.toString()) + ")");
+                    + (e.getMessage() != null ? e.getMessage() : e.toString()) + ")");
         }
     }
 
@@ -66,28 +117,31 @@ public class OsbJarValidator implements JarValidator {
         expectValue(doc, HTTP_NS, "chunked-streaming-mode", "false", name, errors);
     }
 
-    /** Reglas: tran:retry-count debe ser 0 y tran:retry-interval debe ser 1 (si existen). */
+    /**
+     * Reglas: tran:retry-count debe ser 0 y tran:retry-interval debe ser 1 (si
+     * existen).
+     */
     private void validateRetry(Document doc, String name, List<String> errors) {
         expectValue(doc, TRAN_NS, "retry-count", "0", name, errors);
         expectValue(doc, TRAN_NS, "retry-interval", "1", name, errors);
     }
 
-    private void validateWorkmanager(Document doc, String name, List<String> errors){
-        expectNoDefault(doc, TRAN_NS, "dispatch-policy", "default", name, errors);
-        expectNoDefault(doc, HTTP_NS, "dispatch-policy", "default", name, errors);
-        expectNoDefault(doc, JMS_NS, "dispatch-policy", "default", name, errors);
+    private void validateWorkmanager(Document doc, String name, List<String> errors) {
+        expectNoDefault(doc, TRAN_NS, "dispatch-policy", name, errors);
+        expectNoDefault(doc, HTTP_NS, "dispatch-policy", name, errors);
+        expectNoDefault(doc, JMS_NS, "dispatch-policy", name, errors);
     }
 
-    private void validateTimeout(Document doc, String name, List<String> errors){
-        expectValue(doc, HTTP_NS, "connection-timeout", "1",name, errors);
+    private void validateTimeout(Document doc, String name, List<String> errors) {
+        expectValue(doc, HTTP_NS, "connection-timeout", "1", name, errors);
         expectTimeout(doc, HTTP_NS, "timeout", name, errors);
-        expectValue(doc, JMS_NS, "jndi-timeout", "1",name, errors);
+        expectValue(doc, JMS_NS, "jndi-timeout", "1", name, errors);
         validateQueryTimeout(doc, name, errors);
     }
 
     /** Valida que el texto de cada elemento no contenga la palabra "default". */
     private void expectNoDefault(Document doc, String ns, String tag,
-                                String name, List<String> errors) {
+            String name, List<String> errors) {
         NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
 
         if (nodes.getLength() == 0) {
@@ -105,10 +159,13 @@ public class OsbJarValidator implements JarValidator {
             }
         }
     }
-    
-    /** Compara el texto de cada elemento con el valor esperado; si no existe, la regla no aplica. */
+
+    /**
+     * Compara el texto de cada elemento con el valor esperado; si no existe, la
+     * regla no aplica.
+     */
     private void expectValue(Document doc, String ns, String tag, String expected,
-                             String name, List<String> errors) {
+            String name, List<String> errors) {
         NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
         if (nodes.getLength() == 0) {
             LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
@@ -125,7 +182,7 @@ public class OsbJarValidator implements JarValidator {
     }
 
     private void expectTimeout(Document doc, String ns, String tag,
-                             String name, List<String> errors) {
+            String name, List<String> errors) {
         NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
         if (nodes.getLength() == 0) {
             LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
