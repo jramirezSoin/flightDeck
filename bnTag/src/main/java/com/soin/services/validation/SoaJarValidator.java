@@ -79,9 +79,9 @@ public class SoaJarValidator implements JarValidator {
             errors.add(name + ": falta el atributo revision del composite");
         } else if (!EXPECTED_REVISION.equals(revision)) {
             errors.add(name + ": revision es '" + revision + "' y debe ser '" + EXPECTED_REVISION + "'");
-        } else {
-            LOG.info("Validación " + name + ": revision = " + revision + " (OK)");
-        }
+        } //else {
+          //  LOG.info("Validación " + name + ": revision = " + revision + " (OK)");
+        //}
     }
 
     /** Reglas: productVersion empieza con 12.2.1.4 y auditLevel es Off (properties del composite). */
@@ -92,18 +92,18 @@ public class SoaJarValidator implements JarValidator {
         } else if (!version.startsWith(EXPECTED_VERSION_PREFIX)) {
             errors.add(name + ": productVersion es '" + version + "' y debe empezar con '"
                 + EXPECTED_VERSION_PREFIX + "'");
-        } else {
-            LOG.info("Validación " + name + ": productVersion = " + version + " (OK)");
-        }
+        } //else {
+         //   LOG.info("Validación " + name + ": productVersion = " + version + " (OK)");
+       // }
 
         String audit = propertyValue(composite, "auditLevel");
         if (audit == null) {
             errors.add(name + ": falta la property auditLevel");
         } else if (!EXPECTED_AUDIT_LEVEL.equals(audit)) {
             errors.add(name + ": auditLevel es '" + audit + "' y debe ser '" + EXPECTED_AUDIT_LEVEL + "'");
-        } else {
-            LOG.info("Validación " + name + ": auditLevel = " + audit + " (OK)");
-        }
+        } //else {
+          //  LOG.info("Validación " + name + ": auditLevel = " + audit + " (OK)");
+        //}
     }
 
     /** Reglas por cada reference: ui:wsdlLocation no es URL y, si tiene binding.ws, los timeouts HTTP. */
@@ -133,9 +133,9 @@ public class SoaJarValidator implements JarValidator {
             errors.add(where + ": falta la property " + CONN_TIMEOUT);
         } else if (!String.valueOf(REQUIRED_CONN_TIMEOUT).equals(conn)) {
             errors.add(where + ": " + CONN_TIMEOUT + " es '" + conn + "' y debe ser " + REQUIRED_CONN_TIMEOUT);
-        } else {
-            LOG.info("Validación " + where + ": " + CONN_TIMEOUT + " = " + conn + " (OK)");
-        }
+        } //else {
+          //  LOG.info("Validación " + where + ": " + CONN_TIMEOUT + " = " + conn + " (OK)");
+       // }
 
         String read = propertyValue(binding, READ_TIMEOUT);
         if (read == null) {
@@ -145,9 +145,9 @@ public class SoaJarValidator implements JarValidator {
         try {
             if (Integer.parseInt(read) > MAX_READ_TIMEOUT) {
                 errors.add(where + ": " + READ_TIMEOUT + " es '" + read + "' y debe ser <= " + MAX_READ_TIMEOUT);
-            } else {
-                LOG.info("Validación " + where + ": " + READ_TIMEOUT + " = " + read + " (OK)");
-            }
+            } //else {
+            //    LOG.info("Validación " + where + ": " + READ_TIMEOUT + " = " + read + " (OK)");
+           // }
         } catch (NumberFormatException e) {
             errors.add(where + ": " + READ_TIMEOUT + " '" + read + "' no es un número");
         }

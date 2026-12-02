@@ -236,6 +236,8 @@ class Job:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL,
+            encoding="utf-8",
+            errors="replace"
         )
         threading.Thread(target=self._read, daemon=True).start()
 

@@ -4,6 +4,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.logging.Logger;
@@ -29,20 +31,19 @@ public class OsbJarValidator implements JarValidator {
     private static final String JMS_NS = "http://www.bea.com/wli/sb/transports/jms";
     private static final int MAX_QUERY_TIMEOUT = 10;
 
-    private static final Map<String, String> FILE_FOLDER_RULES = new HashMap<>();
+    private static final Map<String, String> FILE_FOLDER_RULES = new LinkedHashMap<>();
 
     static {
-        FILE_FOLDER_RULES.put(".wsdl", "WSDLs");
-        FILE_FOLDER_RULES.put(".xmlschema", "Schemas");
-        FILE_FOLDER_RULES.put(".wadl", "WADLs");
-        FILE_FOLDER_RULES.put(".xquery", "Transformations");
-        FILE_FOLDER_RULES.put(".jca", "JCAs");
-        FILE_FOLDER_RULES.put(".proxyservice","ProxyServices");
-        FILE_FOLDER_RULES.put("pipeline", "Pipelines");
-        FILE_FOLDER_RULES.put("dvm","DVMs");
-        FILE_FOLDER_RULES.put("businessservice","BusinessServices");
+        FILE_FOLDER_RULES.put(".wsdl", "WSDLs|WSDL");
+        FILE_FOLDER_RULES.put(".xmlschema", "Schemas|XSDs|XSD");
+        FILE_FOLDER_RULES.put(".wadl", "WADLs|WADL");
+        FILE_FOLDER_RULES.put(".xquery", "Transformations|Transformaciones|Transformacion");
+        FILE_FOLDER_RULES.put(".jca", "JCAs|JCA");
+        FILE_FOLDER_RULES.put(".proxyservice", "ProxyServices|ProxyService");
+        FILE_FOLDER_RULES.put(".pipeline", "Pipelines|Pipeline");
+        FILE_FOLDER_RULES.put(".dvm", "DVMs|DVM");
+        FILE_FOLDER_RULES.put(".businessservice", "BusinessServices|BusinessService");
     }
-
 
     @Override
     public List<String> validate(JarFile jar) {
@@ -59,7 +60,7 @@ public class OsbJarValidator implements JarValidator {
             String entryName = entry.getName();
             String normalizedName = entryName.toLowerCase(Locale.ROOT);
 
-            validateCorrectFolder(normalizedName,errors);
+            validateCorrectFolder(normalizedName, errors);
 
             // Validar Business Services
             if (normalizedName.endsWith(BUSINESS_SERVICE_EXT)) {
@@ -70,26 +71,28 @@ public class OsbJarValidator implements JarValidator {
         return errors;
     }
 
-    private void validateCorrectFolder(String fileName, List<String> errors){
-            for (Map.Entry<String, String> rule : FILE_FOLDER_RULES.entrySet()) {
-                String extension = rule.getKey();
-                String expectedFolder = rule.getValue();
+    private void validateCorrectFolder(String fileName, List<String> errors) {
 
-                if (normalizedName.endsWith(extension)) {
+        String normalizedPath = fileName.replace("\\", "/");
 
-                    String expectedPath = "/" + expectedFolder.toLowerCase(Locale.ROOT) + "/";
+        for (Map.Entry<String, String> rule : FILE_FOLDER_RULES.entrySet()) {
 
-                    if (!normalizedName.contains(expectedPath)
-                            && !normalizedName.startsWith(expectedFolder.toLowerCase(Locale.ROOT) + "/")) {
+            String extension = rule.getKey();
+            String folderRegex = rule.getValue();
 
-                        errors.add("El archivo " + entryName
-                                + " debe estar ubicado en la carpeta "
-                                + expectedFolder);
-                    }
+            if (normalizedPath.toLowerCase(Locale.ROOT).endsWith(extension)) {
 
-                    break;
+                String regex = "(?i)(^|/)(?:" + folderRegex + ")/";
+
+                if (!normalizedPath.matches(".*" + regex + ".*")) {
+                    errors.add("El archivo " + fileName
+                            + " debe estar ubicado en una carpeta válida: "
+                            + folderRegex.replace("|", ", "));
                 }
+
+                break;
             }
+        }
     }
 
     private void validateBusinessService(JarFile jar, JarEntry entry, List<String> errors) {
@@ -145,7 +148,7 @@ public class OsbJarValidator implements JarValidator {
         NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
 
         if (nodes.getLength() == 0) {
-            LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
+            //LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
             return;
         }
 
@@ -154,9 +157,9 @@ public class OsbJarValidator implements JarValidator {
 
             if (value.toLowerCase(Locale.ROOT).contains("default")) {
                 errors.add(name + ": " + tag + " contiene 'default': '" + value + "'");
-            } else {
-                LOG.info("Validación " + name + ": " + tag + " no contiene 'default' (OK)");
-            }
+            } //else {
+                //LOG.info("Validación " + name + ": " + tag + " no contiene 'default' (OK)");
+           // }
         }
     }
 
@@ -168,16 +171,16 @@ public class OsbJarValidator implements JarValidator {
             String name, List<String> errors) {
         NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
         if (nodes.getLength() == 0) {
-            LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
+            //LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
             return;
         }
         for (int i = 0; i < nodes.getLength(); i++) {
             String value = nodes.item(i).getTextContent().trim();
             if (!expected.equals(value)) {
                 errors.add(name + ": " + tag + " es '" + value + "' y debe ser '" + expected + "'");
-            } else {
-                LOG.info("Validación " + name + ": " + tag + " = " + expected + " (OK)");
-            }
+            } //else {
+               // LOG.info("Validación " + name + ": " + tag + " = " + expected + " (OK)");
+           // }
         }
     }
 
@@ -185,7 +188,7 @@ public class OsbJarValidator implements JarValidator {
             String name, List<String> errors) {
         NodeList nodes = doc.getElementsByTagNameNS(ns, tag);
         if (nodes.getLength() == 0) {
-            LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
+            //LOG.info("Validación " + name + ": sin " + tag + ", no aplica");
             return;
         }
         for (int i = 0; i < nodes.getLength(); i++) {
@@ -194,9 +197,9 @@ public class OsbJarValidator implements JarValidator {
                 int timeout = Integer.parseInt(value);
                 if (timeout > MAX_QUERY_TIMEOUT) {
                     errors.add(name + ": QueryTimeout es '" + value + "' y debe ser <= " + MAX_QUERY_TIMEOUT);
-                } else {
-                    LOG.info("Validación " + name + ": QueryTimeout = " + value + " (OK)");
-                }
+                } //else {
+                   // LOG.info("Validación " + name + ": QueryTimeout = " + value + " (OK)");
+               // }
             } catch (NumberFormatException e) {
                 errors.add(name + ": QueryTimeout '" + value + "' no es un número");
             }
@@ -206,7 +209,7 @@ public class OsbJarValidator implements JarValidator {
     /** Regla: la property JCA QueryTimeout, si existe, debe ser <= 10. */
     private void validateQueryTimeout(Document doc, String name, List<String> errors) {
         NodeList props = doc.getElementsByTagNameNS(JCA_NS, "property");
-        boolean found = false;
+        //boolean found = false;
         for (int i = 0; i < props.getLength(); i++) {
             Element prop = (Element) props.item(i);
             if (!"QueryTimeout".equals(childText(prop, "name"))) {
@@ -218,16 +221,16 @@ public class OsbJarValidator implements JarValidator {
                 int timeout = Integer.parseInt(value);
                 if (timeout > MAX_QUERY_TIMEOUT) {
                     errors.add(name + ": QueryTimeout es '" + value + "' y debe ser <= " + MAX_QUERY_TIMEOUT);
-                } else {
-                    LOG.info("Validación " + name + ": QueryTimeout = " + value + " (OK)");
-                }
+                } //else {
+                  //  LOG.info("Validación " + name + ": QueryTimeout = " + value + " (OK)");
+               // }
             } catch (NumberFormatException e) {
                 errors.add(name + ": QueryTimeout '" + value + "' no es un número");
             }
         }
-        if (!found) {
-            LOG.info("Validación " + name + ": sin QueryTimeout, no aplica");
-        }
+        //if (!found) {
+        //    LOG.info("Validación " + name + ": sin QueryTimeout, no aplica");
+        //}
     }
 
     /** Texto del primer hijo directo jca:<tag> de parent, o "" si no existe. */
