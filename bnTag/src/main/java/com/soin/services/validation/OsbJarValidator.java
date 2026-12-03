@@ -215,7 +215,7 @@ public class OsbJarValidator implements JarValidator {
             if (!"QueryTimeout".equals(childText(prop, "name"))) {
                 continue;
             }
-            found = true;
+            //found = true;
             String value = childText(prop, "value");
             try {
                 int timeout = Integer.parseInt(value);

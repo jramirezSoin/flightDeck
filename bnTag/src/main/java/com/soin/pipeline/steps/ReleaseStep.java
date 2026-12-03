@@ -5,6 +5,8 @@ import java.util.logging.Logger;
 import java.io.IOException;
 import java.nio.file.*;
 
+import com.soin.config.Config;
+import com.soin.services.excel.ExcelService;
 import com.soin.pipeline.PipelineContext;
 import com.soin.pipeline.PipelineStep;
 import com.soin.pipeline.StepResult;
@@ -42,6 +44,11 @@ public class ReleaseStep implements PipelineStep {
             String tipo = (context.isOSB())?"OSB":((context.isSOA())?"SOA":"release");
             CreateRelease.create(context.getRelease(), carpeta,tipo);
             if(target==null){
+                // Solo en la primera creación: si el release ya existe, no se pisa lo que se haya editado.
+                boolean nuevo = !ReleaseInfo.exists(context.getReleaseDir(), context.getRelease());
+                if (nuevo) {
+                    actualizarChecklist(context, carpeta);
+                }
                 ReleaseInfo.writeIfAbsent(context.getReleaseDir(), context.getRelease(), context.getReleaseDescription());
             } else {
                 LOG.info("Archivo a copiar "+target.localFile(context));
@@ -54,6 +61,22 @@ public class ReleaseStep implements PipelineStep {
         } catch (Exception e) {
             return StepResult.failed(
                 "Error ejecutando Inserción a release: "
+                + (e.getMessage() != null ? e.getMessage() : e.toString()));
+        }
+    }
+
+    /** Llena el título del checklist; un problema aquí no debe impedir crear el release. */
+    private void actualizarChecklist(PipelineContext context, Path carpeta) {
+        Path xlsx = carpeta.resolve("Documentación")
+            .resolve("Checklist_Pases_Produccion_SOA_OSB (" + context.getRelease() + ").xlsx");
+        try {
+            String responsable = Config.prop.getProperty("release.responsable");
+            if (responsable == null || responsable.trim().isEmpty()) {
+                responsable = System.getProperty("user.name", "");
+            }
+            ExcelService.setTitle(xlsx, context.getRelease(), responsable.trim());
+        } catch (Exception e) {
+            LOG.warning("No se pudo actualizar el checklist " + xlsx + ": "
                 + (e.getMessage() != null ? e.getMessage() : e.toString()));
         }
     }

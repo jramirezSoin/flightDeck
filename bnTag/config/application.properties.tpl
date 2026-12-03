@@ -30,3 +30,8 @@ server.script.dir=/u01/scripts/bin/
 #Si no se define NO se verifica (StrictHostKeyChecking=no). Para activarla, registrar
 #el host una vez (ssh-keyscan <host> >> <ruta>) y descomentar:
 #server.known.hosts=C:/Users/${BN_WIN_USER}/.ssh/known_hosts
+
+
+#OPCIONAL. Responsable que se escribe en el checklist del release (celda B5) al crearlo.
+#Si no se define se usa el usuario de Windows (user.name).
+#release.responsable=Nombre Apellido

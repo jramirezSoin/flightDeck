@@ -57,6 +57,7 @@ Para regenerar el archivo manualmente: borrar `config/application.properties` y 
 | `osb.dir`, `soa.dir` | Workspaces locales de OSB y SOA |
 | `dest.jar.dir` | Carpeta local donde se generan los JARs de OSB |
 | `dest.release.dir` | Carpeta local donde se crean los releases (obligatoria) |
+| `release.responsable` | Opcional. Responsable que se escribe en el checklist del release (B5) al crearlo; por defecto el usuario de Windows |
 | `server.key` | Llave privada SSH |
 | `server.host`, `server.port`, `server.user` | Conexión SSH al servidor |
 | `server.remote.path` | Carpeta remota donde se suben los JARs |
