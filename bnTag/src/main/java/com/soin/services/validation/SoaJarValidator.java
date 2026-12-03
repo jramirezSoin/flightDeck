@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -38,8 +37,8 @@ public class SoaJarValidator implements JarValidator {
     private static final Pattern URL_PATTERN = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://.*");
 
     @Override
-    public List<String> validate(JarFile jar) {
-        List<String> errors = new ArrayList<>();
+    public List<Error> validate(JarFile jar) {
+        List<Error> errors = new ArrayList<>();
 
         Enumeration<JarEntry> entries = jar.entries();
         while (entries.hasMoreElements()) {
@@ -52,7 +51,7 @@ public class SoaJarValidator implements JarValidator {
         return errors;
     }
 
-    private void validateComposite(JarFile jar, JarEntry entry, List<String> errors) {
+    private void validateComposite(JarFile jar, JarEntry entry, List<Error> errors) {
         String name = entry.getName();
         try (InputStream in = jar.getInputStream(entry)) {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -63,51 +62,51 @@ public class SoaJarValidator implements JarValidator {
             Document doc = factory.newDocumentBuilder().parse(in);
             Element composite = doc.getDocumentElement();
 
-            validateRevision(composite, name, errors);
-            validateCompositeProperties(composite, name, errors);
-            validateReferences(composite, name, errors);
+            validateRevision(composite, name, errors); //E27, E28
+            validateCompositeProperties(composite, name, errors); 
+            validateReferences(composite, name, errors); //E23, E24, E26,
         } catch (Exception e) {
-            errors.add(name + ": no se pudo leer el XML ("
-                + (e.getMessage() != null ? e.getMessage() : e.toString()) + ")");
+            errors.add(new Error(name + ": no se pudo leer el XML ("
+                + (e.getMessage() != null ? e.getMessage() : e.toString()) + ")",null));
         }
     }
 
     /** Regla: revision del composite debe ser 1.0. */
-    private void validateRevision(Element composite, String name, List<String> errors) {
+    private void validateRevision(Element composite, String name, List<Error> errors) {
         String revision = composite.getAttribute("revision");
         if (revision.isEmpty()) {
-            errors.add(name + ": falta el atributo revision del composite");
+            errors.add(new Error(name + ": falta el atributo revision del composite", null));
         } else if (!EXPECTED_REVISION.equals(revision)) {
-            errors.add(name + ": revision es '" + revision + "' y debe ser '" + EXPECTED_REVISION + "'");
+            errors.add(new Error(name + ": revision es '" + revision + "' y debe ser '" + EXPECTED_REVISION + "'", null));
         } //else {
           //  LOG.info("Validación " + name + ": revision = " + revision + " (OK)");
         //}
     }
 
     /** Reglas: productVersion empieza con 12.2.1.4 y auditLevel es Off (properties del composite). */
-    private void validateCompositeProperties(Element composite, String name, List<String> errors) {
+    private void validateCompositeProperties(Element composite, String name, List<Error> errors) {
         String version = propertyValue(composite, "productVersion");
         if (version == null) {
-            errors.add(name + ": falta la property productVersion");
+            errors.add(new Error(name + ": falta la property productVersion", "E28"));
         } else if (!version.startsWith(EXPECTED_VERSION_PREFIX)) {
-            errors.add(name + ": productVersion es '" + version + "' y debe empezar con '"
-                + EXPECTED_VERSION_PREFIX + "'");
+            errors.add(new Error(name + ": productVersion es '" + version + "' y debe empezar con '"
+                + EXPECTED_VERSION_PREFIX + "'", "E28"));
         } //else {
          //   LOG.info("Validación " + name + ": productVersion = " + version + " (OK)");
        // }
 
         String audit = propertyValue(composite, "auditLevel");
         if (audit == null) {
-            errors.add(name + ": falta la property auditLevel");
+            errors.add(new Error(name + ": falta la property auditLevel", "E27"));
         } else if (!EXPECTED_AUDIT_LEVEL.equals(audit)) {
-            errors.add(name + ": auditLevel es '" + audit + "' y debe ser '" + EXPECTED_AUDIT_LEVEL + "'");
+            errors.add(new Error(name + ": auditLevel es '" + audit + "' y debe ser '" + EXPECTED_AUDIT_LEVEL + "'", "E27"));
         } //else {
           //  LOG.info("Validación " + name + ": auditLevel = " + audit + " (OK)");
         //}
     }
 
     /** Reglas por cada reference: ui:wsdlLocation no es URL y, si tiene binding.ws, los timeouts HTTP. */
-    private void validateReferences(Element composite, String name, List<String> errors) {
+    private void validateReferences(Element composite, String name, List<Error> errors) {
         org.w3c.dom.NodeList refs = composite.getElementsByTagNameNS(SCA_NS, "reference");
         for (int i = 0; i < refs.getLength(); i++) {
             Element ref = (Element) refs.item(i);
@@ -116,7 +115,7 @@ public class SoaJarValidator implements JarValidator {
 
             String wsdl = ref.getAttributeNS(UI_NS, "wsdlLocation");
             if (!wsdl.isEmpty() && URL_PATTERN.matcher(wsdl).matches()) {
-                errors.add(where + ": ui:wsdlLocation no debe ser un URL ('" + wsdl + "')");
+                errors.add(new Error(where + ": ui:wsdlLocation no debe ser un URL ('" + wsdl + "')", "E26"));
             }
 
             Element binding = firstChild(ref, "binding.ws");
@@ -127,29 +126,29 @@ public class SoaJarValidator implements JarValidator {
     }
 
     /** httpConnTimeout debe ser 1000 y httpReadTimeout <= 10000. */
-    private void validateTimeouts(Element binding, String where, List<String> errors) {
+    private void validateTimeouts(Element binding, String where, List<Error> errors) {
         String conn = propertyValue(binding, CONN_TIMEOUT);
         if (conn == null) {
-            errors.add(where + ": falta la property " + CONN_TIMEOUT);
+            errors.add(new Error(where + ": falta la property " + CONN_TIMEOUT, "E24"));
         } else if (!String.valueOf(REQUIRED_CONN_TIMEOUT).equals(conn)) {
-            errors.add(where + ": " + CONN_TIMEOUT + " es '" + conn + "' y debe ser " + REQUIRED_CONN_TIMEOUT);
+            errors.add(new Error(where + ": " + CONN_TIMEOUT + " es '" + conn + "' y debe ser " + REQUIRED_CONN_TIMEOUT, "E24"));
         } //else {
           //  LOG.info("Validación " + where + ": " + CONN_TIMEOUT + " = " + conn + " (OK)");
        // }
 
         String read = propertyValue(binding, READ_TIMEOUT);
         if (read == null) {
-            errors.add(where + ": falta la property " + READ_TIMEOUT);
+            errors.add(new Error(where + ": falta la property " + READ_TIMEOUT, "E23"));
             return;
         }
         try {
             if (Integer.parseInt(read) > MAX_READ_TIMEOUT) {
-                errors.add(where + ": " + READ_TIMEOUT + " es '" + read + "' y debe ser <= " + MAX_READ_TIMEOUT);
+                errors.add(new Error(where + ": " + READ_TIMEOUT + " es '" + read + "' y debe ser <= " + MAX_READ_TIMEOUT, "E23"));
             } //else {
             //    LOG.info("Validación " + where + ": " + READ_TIMEOUT + " = " + read + " (OK)");
            // }
         } catch (NumberFormatException e) {
-            errors.add(where + ": " + READ_TIMEOUT + " '" + read + "' no es un número");
+            errors.add(new Error(where + ": " + READ_TIMEOUT + " '" + read + "' no es un número", "E23"));
         }
     }
 

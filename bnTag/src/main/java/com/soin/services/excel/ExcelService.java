@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.logging.Logger;
+import java.util.List;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -16,21 +17,32 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.ss.util.CellReference;
+import com.soin.services.validation.Error;
 
-/** Edición del Checklist_Pases_Produccion_SOA_OSB del release (el xlsx no debe estar cifrado). */
+/**
+ * Edición del Checklist_Pases_Produccion_SOA_OSB del release (el xlsx no debe
+ * estar cifrado).
+ */
 public class ExcelService {
 
     private static final Logger LOG = Logger.getLogger(ExcelService.class.getName());
+    private static final String NO_CUMPLE = "No cumple";
+    private static final String CUMPLE = "Cumple";
+    private static final String NO_APLICA = "No aplica";
 
-    /** Llena el título de la hoja 1: servicio/pase (B4), responsable (B5) y fecha de revisión (F4). */
+    /**
+     * Llena el título de la hoja 1: servicio/pase (B4), responsable (B5) y fecha de
+     * revisión (F4).
+     */
     public static void setTitle(Path file, String releaseName, String responsable) throws IOException {
         String fecha = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
 
-        // Se escribe a un temporal y luego se reemplaza, para no dejar el xlsx truncado si algo falla.
+        // Se escribe a un temporal y luego se reemplaza, para no dejar el xlsx truncado
+        // si algo falla.
         Path tmp = Files.createTempFile(file.getParent(), "checklist-", ".tmp");
         try {
             try (InputStream in = Files.newInputStream(file);
-                 Workbook wb = WorkbookFactory.create(in)) {
+                    Workbook wb = WorkbookFactory.create(in)) {
 
                 Sheet sheet = wb.getSheetAt(0);
                 updateCell(sheet, "B4", releaseName);
@@ -48,7 +60,80 @@ public class ExcelService {
         }
     }
 
-    /** Escribe texto en la celda (la crea si no existe; conserva el estilo si ya existía). */
+    public static void normalizeCells(Path file, String serviceType, String servicio) throws IOException {
+        // Se escribe a un temporal y luego se reemplaza, para no dejar el xlsx truncado
+        // si algo falla.
+        Path tmp = Files.createTempFile(file.getParent(), "checklist-", ".tmp");
+        String soaStatus = serviceType.equals("SOA") ? CUMPLE : NO_APLICA;
+        String osbStatus = serviceType.equals("OSB") ? CUMPLE : NO_APLICA;
+        try {
+            try (InputStream in = Files.newInputStream(file);
+                    Workbook wb = WorkbookFactory.create(in)) {
+
+                Sheet sheet = wb.getSheet(servicio);
+                if (sheet == null) {
+
+                    sheet = wb.getSheetAt(0);
+                    int clonedIndex = wb.getSheetIndex(sheet);
+                    Sheet newSheet = wb.cloneSheet(clonedIndex);
+                    wb.setSheetName(wb.getSheetIndex(newSheet), servicio);
+
+                    for (String cellRef : List.of("E23", "E24", "E25", "E26", "E27", "E28", "E29", "E30","E31")) {
+                        updateCell(newSheet, cellRef, soaStatus);
+                    }
+                    for (String cellRef : List.of("E8", "E9", "E10", "E11", "E12", "E13", "E14", "E15","E16", "E17", "E18", "E19", "E20", "E21", "E22","E32", "E38")) {
+                        updateCell(newSheet, cellRef, osbStatus);
+                    }
+
+                }
+
+                try (OutputStream out = Files.newOutputStream(tmp)) {
+                    wb.write(out);
+                }
+            }
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            LOG.info("Checklist actualizado: " + file);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    public static void setErrors(Path file, List<Error> errors, String serviceType, String servicio) throws IOException {
+        // Se escribe a un temporal y luego se reemplaza, para no dejar el xlsx truncado
+        // si algo falla.
+        Path tmp = Files.createTempFile(file.getParent(), "checklist-", ".tmp");
+        try {
+            try (InputStream in = Files.newInputStream(file);
+                    Workbook wb = WorkbookFactory.create(in)) {
+
+                Sheet sheet = wb.getSheet(servicio);
+                if (sheet != null) {
+
+                    for (Error error : errors) {
+                        if(error.getCell() != null && !error.getCell().isEmpty())
+                            updateCell(sheet, error.getCell(), NO_CUMPLE);
+                    }
+
+                } else{
+                    LOG.warning("No se encontró la hoja " + servicio + " en el checklist, no se pueden escribir los errores");
+                    throw new IOException("No se encontró la hoja " + servicio + " en el checklist");
+                }
+
+                try (OutputStream out = Files.newOutputStream(tmp)) {
+                    wb.write(out);
+                }
+            }
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            LOG.info("Checklist actualizado: " + file);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    /**
+     * Escribe texto en la celda (la crea si no existe; conserva el estilo si ya
+     * existía).
+     */
     public static void updateCell(Sheet sheet, String cellReference, String value) {
         CellReference ref = new CellReference(cellReference);
 

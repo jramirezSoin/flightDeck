@@ -10,5 +10,5 @@ import java.util.jar.JarFile;
 public interface JarValidator {
 
     /** Devuelve los errores encontrados; lista vacía si el JAR es válido. */
-    List<String> validate(JarFile jar);
+    List<Error> validate(JarFile jar);
 }
