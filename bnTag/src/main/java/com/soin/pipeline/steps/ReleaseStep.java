@@ -54,6 +54,7 @@ public class ReleaseStep implements PipelineStep {
                 LOG.info("Archivo a copiar "+target.localFile(context));
                 Path copiado = copiarArchivo(target.localFile(context), context.getReleaseDir() + "/" + context.getRelease() + "/JARs/" + tipo);
                 context.setReleasedJar(copiado.toString());
+                ReleaseHistory.recordInstall(context.getReleaseDir(), context.getRelease(), tipo, context.getArchivo(), copiado);
             }
                 
             return StepResult.success("Inserción a release ejecutado correctamente");

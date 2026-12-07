@@ -420,8 +420,9 @@ body[data-view="releases"] .config { max-width: none; }
 .rel-desc { color: var(--app-ink); text-wrap: pretty; }
 .rel-meta { font-size: .85rem; color: var(--app-muted); font-variant-numeric: tabular-nums; }
 .rel-warning { font-size: .85rem; color: var(--app-warn-ink); }
-.rel-action { align-self: flex-start; margin-top: .25rem; }
-.rel-action:active:not(:disabled) { transform: scale(.98); }
+.rel-card.is-released { border-left: 3px solid var(--app-ok); }
+.rel-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+.rel-actions .btn-primary { width: auto; }
 .rel-empty { grid-column: 1 / -1; padding: 2rem 0; text-align: center; color: var(--app-muted); }
 
 /* Acordeón de archivos (details nativo) */
@@ -442,8 +443,32 @@ body[data-view="releases"] .config { max-width: none; }
 .rel-jar-name { font: 500 .85rem var(--app-mono); overflow-wrap: anywhere; }
 .rel-jar-meta { grid-column: 1; font-size: .78rem; color: var(--app-muted); font-variant-numeric: tabular-nums; }
 .rel-jar .pill { grid-column: 2; grid-row: 1 / span 2; }
+.rel-files + .rel-files { margin-top: 0; }
+
+/* Historial: línea de tiempo (más reciente arriba); mismos tokens y radios que el resto de la vista */
+.rel-timeline { list-style: none; margin: 0; padding: .25rem .25rem 0 0; max-height: 19rem; overflow: auto; }
+.rel-event { position: relative; display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: .75rem; padding-bottom: 1rem; }
+.rel-event:last-child { padding-bottom: 0; }
+.rel-event::before { content: ""; position: absolute; left: calc(.875rem - 1px); top: 1.85rem; bottom: .1rem; width: 2px; background: var(--app-line); }
+.rel-event:last-child::before { display: none; }
+.rel-dot {
+  width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border-radius: 50%; font-size: .85rem;
+  background: var(--app-bg); color: var(--app-muted); box-shadow: inset 0 0 0 1px var(--app-line);
+  transition: transform .15s ease;
+}
+.rel-event:hover .rel-dot { transform: scale(1.08); }
+.rel-event.is-install .rel-dot { background: var(--app-accent-soft); color: var(--app-accent-ink); box-shadow: none; }
+.rel-event.is-release .rel-dot { background: color-mix(in srgb, var(--app-ok) 16%, transparent); color: var(--app-ok); box-shadow: none; }
+.rel-event-body { min-width: 0; display: grid; gap: .1rem; }
+.rel-event-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+.rel-event-title { font-size: .9rem; font-weight: 600; }
+.rel-event-time { font: 400 .78rem var(--app-mono); color: var(--app-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rel-event-detail { font: 500 .82rem var(--app-mono); overflow-wrap: anywhere; }
+.rel-event-meta { font-size: .78rem; color: var(--app-muted); overflow-wrap: anywhere; }
+.rel-sha { font-family: var(--app-mono); }
 .rel-empty-group { font-size: .85rem; color: var(--app-muted); opacity: .7; }
 .pill-done { background: var(--app-accent-soft); color: var(--app-accent-ink); }
+.pill-lib { background: color-mix(in srgb, var(--app-ok) 16%, transparent); color: var(--app-ok); }
 .pill-bad { background: color-mix(in srgb, var(--app-alarm) 16%, transparent); color: var(--app-alarm); }
 .pill-quiet { background: transparent; color: var(--app-muted); box-shadow: inset 0 0 0 1px var(--app-line); }
 

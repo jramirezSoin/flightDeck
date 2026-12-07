@@ -23,6 +23,7 @@ RE_JOB = re.compile(r"^/api/jobs/([0-9a-f]+)/(events|cancel)$")
 RE_UTIL_RUN = re.compile(r"^/api/util/([a-z0-9_]+)/([a-z_]+)$")
 RE_UTIL_JOB = re.compile(r"^/api/util/jobs/([0-9a-f]+)$")
 RE_RELEASE_STATUS = re.compile(r"^/api/releases/([A-Za-z0-9_.-]+)/status$")
+RE_RELEASE_LIBERAR = re.compile(r"^/api/releases/([A-Za-z0-9_.-]+)/liberar$")
 GIT_OPS = ("add", "restore", "commit", "push")
 
 
@@ -150,6 +151,11 @@ class Handler(BaseHTTPRequestHandler):
             req = self._body()
             if req is not None:
                 self._releases(lambda: releases.set_status(m.group(1), req.get("status")))
+            return
+        m = RE_RELEASE_LIBERAR.match(path)
+        if m:
+            if self._body() is not None:  # el body no se usa; se lee para dejar la conexión limpia
+                self._releases(lambda: releases.liberar(m.group(1)))
             return
         m = RE_UTIL_RUN.match(path)
         if m:

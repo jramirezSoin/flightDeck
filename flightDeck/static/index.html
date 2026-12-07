@@ -247,13 +247,14 @@
         <section id="view-releases" data-view="releases" aria-labelledby="t-releases" hidden>
           <header class="page-head">
             <h2 id="t-releases">Releases</h2>
-            <p>Consulta los releases creados y márcalos como finalizados.</p>
+            <p>Consulta los releases, genera su zip de pase a producción y márcalos como finalizados.</p>
           </header>
 
           <div class="rel-toolbar">
             <div class="seg" id="relFilter" role="group" aria-label="Filtrar por estado">
               <button type="button" class="seg-item active" data-filter="all" aria-pressed="true">Todos <span class="seg-n">0</span></button>
               <button type="button" class="seg-item" data-filter="en_progreso" aria-pressed="false">En progreso <span class="seg-n">0</span></button>
+              <button type="button" class="seg-item" data-filter="liberado" aria-pressed="false">Liberados <span class="seg-n">0</span></button>
               <button type="button" class="seg-item" data-filter="finalizado" aria-pressed="false">Finalizados <span class="seg-n">0</span></button>
             </div>
             <div class="rel-search">

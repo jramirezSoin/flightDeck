@@ -44,7 +44,8 @@ public class ReleaseInfo {
         LOG.info("Creado " + target);
     }
 
-    private static String escape(String value) {
+    /** Escapa un texto para incluirlo entre comillas en JSON (también lo usa ReleaseHistory). */
+    static String escape(String value) {
         StringBuilder sb = new StringBuilder();
         for (char c : value.toCharArray()) {
             switch (c) {

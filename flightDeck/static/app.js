@@ -413,6 +413,7 @@ $("cancel").addEventListener("click", async () => {
 // --- Vista Releases ----------------------------------------------------------
 let relData = [];
 let relBusy = false;
+let relWorking = "";  // release sobre el que corre una acción (para rotular su botón)
 let relFilter = "all";
 const relOpen = new Set();  // acordeones abiertos: sobreviven al repintado
 
@@ -451,70 +452,168 @@ function relJar(j) {
   return li;
 }
 
-function relFiles(r) {
-  const det = relEl("details", "rel-files");
-  det.open = relOpen.has(r.name);
-  det.addEventListener("toggle", () => { if (det.open) relOpen.add(r.name); else relOpen.delete(r.name); });
+const REL_STATE = {
+  en_progreso: { label: "En progreso", pill: "pill-work", card: "" },
+  liberado: { label: "Liberado", pill: "pill-lib", card: " is-released" },
+  finalizado: { label: "Finalizado", pill: "pill-done", card: " is-done" },
+};
 
-  const count = (kind) => r.jars.filter((j) => j.tipo === kind).length;
+function relPackage(p) {
+  const li = relEl("li", "rel-jar");
+  li.append(relEl("span", "rel-jar-name", p.nombre));
+  li.append(relEl("span", "rel-jar-meta", `${relFmtSize(p.tamano)} · ${relFmtDate(p.modificado)}`));
+  li.append(relEl("span", "pill " + (p.backup ? "pill-quiet" : "pill-lib"), p.backup ? "Backup" : "Vigente"));
+  return li;
+}
+
+function relGroup(title, ul, emptyText) {
+  const group = relEl("div", "rel-group");
+  group.append(relEl("h4", "rel-group-title", title));
+  group.append(ul || relEl("p", "rel-empty-group", emptyText));
+  return group;
+}
+
+function relUl(items, build) {
+  const ul = relEl("ul", "rel-jars");
+  items.forEach((it) => ul.append(build(it)));
+  return ul;
+}
+
+// Acordeón nativo (<details>): su estado abierto/cerrado sobrevive al repintado (clave nombre#sección).
+function relAccordion(r, key, title, countText, body) {
+  const id = `${r.name}#${key}`;
+  const det = relEl("details", "rel-files");
+  det.open = relOpen.has(id);
+  det.addEventListener("toggle", () => { if (det.open) relOpen.add(id); else relOpen.delete(id); });
+
   const sum = relEl("summary");
-  sum.append(relEl("span", "rel-files-title", "Archivos"));
-  sum.append(relEl("span", "rel-files-count", `OSB ${count("OSB")} · SOA ${count("SOA")}`));
+  sum.append(relEl("span", "rel-files-title", title));
+  sum.append(relEl("span", "rel-files-count", countText));
   const chev = relEl("i", "bi bi-chevron-down rel-chev");
   chev.setAttribute("aria-hidden", "true");
   sum.append(chev);
-  det.append(sum);
-
-  const body = relEl("div", "rel-files-body");
-  ["OSB", "SOA"].forEach((kind) => {
-    const group = relEl("div", "rel-group");
-    group.append(relEl("h4", "rel-group-title", kind));
-    const jars = r.jars.filter((j) => j.tipo === kind);
-    if (jars.length) {
-      const ul = relEl("ul", "rel-jars");
-      jars.forEach((j) => ul.append(relJar(j)));
-      group.append(ul);
-    } else {
-      group.append(relEl("p", "rel-empty-group", "Sin JARs"));
-    }
-    body.append(group);
-  });
-  det.append(body);
+  det.append(sum, body);
   return det;
 }
 
+function relFiles(r) {
+  const count = (kind) => r.jars.filter((j) => j.tipo === kind).length;
+  const body = relEl("div", "rel-files-body");
+  ["OSB", "SOA"].forEach((kind) => {
+    const jars = r.jars.filter((j) => j.tipo === kind);
+    body.append(relGroup(kind, jars.length ? relUl(jars, relJar) : null, "Sin JARs"));
+  });
+  if (r.packages.length) body.append(relGroup("Pase de producción", relUl(r.packages, relPackage)));
+  return relAccordion(r, "files", "Archivos",
+    `OSB ${count("OSB")} · SOA ${count("SOA")}` + (r.packages.length ? ` · ZIP ${r.packages.length}` : ""), body);
+}
+
+// Historial: línea de tiempo con el movimiento más reciente arriba.
+const REL_EVENT = {
+  instalacion: { icon: "bi-cloud-arrow-up", cls: "is-install", title: "Instalación" },
+  liberacion: { icon: "bi-box-arrow-up", cls: "is-release", title: "Liberación" },
+};
+
+function relEvent(ev) {
+  const meta = REL_EVENT[ev.type] || { icon: "bi-circle", cls: "", title: ev.type };
+  const li = relEl("li", "rel-event " + meta.cls);
+
+  const dot = relEl("span", "rel-dot");
+  const icon = relEl("i", "bi " + meta.icon);
+  icon.setAttribute("aria-hidden", "true");
+  dot.append(icon);
+
+  const body = relEl("div", "rel-event-body");
+  const head = relEl("div", "rel-event-head");
+  head.append(
+    relEl("strong", "rel-event-title", meta.title + (ev.type === "instalacion" && ev.target ? " " + ev.target : "")),
+    relEl("time", "rel-event-time", relFmtDate(ev.at)));
+  body.append(head);
+
+  const file = ev.type === "liberacion" ? ev.zip : ev.jar;
+  if (file) body.append(relEl("p", "rel-event-detail", file + (ev.size != null ? ` · ${relFmtSize(ev.size)}` : "")));
+
+  const extra = [];
+  if (ev.project) extra.push(`Proyecto ${ev.project}`);
+  if (ev.backup) extra.push(`Respaldó ${ev.backup}`);
+  if (ev.user) extra.push(`por ${ev.user}`);
+  if (extra.length) body.append(relEl("p", "rel-event-meta", extra.join(" · ")));
+  if (ev.sha256) {
+    const sha = relEl("p", "rel-event-meta rel-sha", `SHA-256 ${ev.sha256.slice(0, 16)}…`);
+    sha.title = ev.sha256;
+    body.append(sha);
+  }
+
+  li.append(dot, body);
+  return li;
+}
+
+function relHistory(r) {
+  const events = r.history || [];
+  const body = relEl("div", "rel-files-body");
+  if (events.length) {
+    const ul = relEl("ul", "rel-timeline");
+    events.forEach((ev) => ul.append(relEvent(ev)));
+    body.append(ul);
+  } else {
+    body.append(relEl("p", "rel-empty-group", "Sin movimientos"));
+  }
+  return relAccordion(r, "history", "Historial", events.length ? `${events.length} evento(s)` : "Vacío", body);
+}
+
+function relButton(r, icon, label, onClick, cls) {
+  const btn = relEl("button", "btn" + (cls ? " " + cls : ""));
+  btn.type = "button";
+  btn.disabled = relBusy;
+  const i = relEl("i", "bi " + icon);
+  i.setAttribute("aria-hidden", "true");
+  btn.append(i, relEl("span", "", label));
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
+function relActions(r) {
+  const box = relEl("div", "rel-actions");
+  const working = relBusy && relWorking === r.name;
+  if (r.status !== "finalizado") {
+    box.append(relButton(r, "bi-box-arrow-up",
+      working ? "Liberando…" : (r.status === "liberado" ? "Volver a liberar" : "Liberar"),
+      () => relLiberar(r), r.status === "en_progreso" ? "btn-primary" : ""));
+  }
+  if (r.status === "liberado") {
+    box.append(relButton(r, "bi-check2-circle", "Marcar finalizado", () => relSetStatus(r, "finalizado")));
+  }
+  if (r.status !== "en_progreso") {
+    box.append(relButton(r, "bi-arrow-counterclockwise", "Reabrir", () => relSetStatus(r, "en_progreso")));
+  }
+  return box;
+}
+
 function relCard(r) {
-  const done = r.status === "finalizado";
-  const li = relEl("li", "rel-card" + (done ? " is-done" : ""));
+  const st = REL_STATE[r.status] || REL_STATE.en_progreso;
+  const li = relEl("li", "rel-card" + st.card);
 
   const head = relEl("div", "rel-head");
   head.append(relEl("strong", "rel-name", r.name));
-  head.append(relEl("span", "pill " + (done ? "pill-done" : "pill-work"), done ? "Finalizado" : "En progreso"));
+  head.append(relEl("span", "pill " + st.pill, st.label));
   li.append(head);
 
   li.append(relEl("p", "rel-desc", r.description || "Sin descripción"));
-  li.append(relEl("p", "rel-meta",
-    `Creado ${relFmtDate(r.createdAt)}` + (done ? ` · Finalizado ${relFmtDate(r.finishedAt)}` : "")));
+  const dates = [`Creado ${relFmtDate(r.createdAt)}`];
+  if (r.status !== "en_progreso" && r.releasedAt) dates.push(`Liberado ${relFmtDate(r.releasedAt)}`);
+  if (r.status === "finalizado") dates.push(`Finalizado ${relFmtDate(r.finishedAt)}`);
+  li.append(relEl("p", "rel-meta", dates.join(" · ")));
   if (r.warning) li.append(relEl("p", "rel-warning", r.warning));
 
   li.append(relFiles(r));
-
-  if (!r.warning) {
-    const btn = relEl("button", "btn rel-action");
-    btn.type = "button";
-    btn.disabled = relBusy;
-    const icon = relEl("i", "bi " + (done ? "bi-arrow-counterclockwise" : "bi-check2-circle"));
-    icon.setAttribute("aria-hidden", "true");
-    btn.append(icon, relEl("span", "", done ? "Reabrir" : "Marcar finalizado"));
-    btn.addEventListener("click", () => relSetStatus(r, done ? "en_progreso" : "finalizado"));
-    li.append(btn);
-  }
+  li.append(relHistory(r));
+  if (!r.warning) li.append(relActions(r));
   return li;
 }
 
 function renderReleases() {
   const q = $("relSearch").value.trim().toLowerCase();
-  const counts = { all: relData.length, en_progreso: 0, finalizado: 0 };
+  const counts = { all: relData.length, en_progreso: 0, liberado: 0, finalizado: 0 };
   relData.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
   document.querySelectorAll("#relFilter .seg-item").forEach((b) => {
     const on = b.dataset.filter === relFilter;
@@ -535,15 +634,19 @@ function renderReleases() {
   items.forEach((r) => ul.append(relCard(r)));
 }
 
+async function relFetch() {
+  const resp = await fetch("/api/releases");
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
+  relData = data.releases;
+  relShow("relDir", data.dir);
+}
+
 async function relLoad() {
   relError("");
   relNote("");
   try {
-    const resp = await fetch("/api/releases");
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
-    relData = data.releases;
-    relShow("relDir", data.dir);
+    await relFetch();
   } catch (e) {
     relData = [];
     relError(e.message);
@@ -551,25 +654,62 @@ async function relLoad() {
   renderReleases();
 }
 
-async function relSetStatus(r, status) {
-  if (status === "finalizado" && !confirm(`¿Marcar el release ${r.name} como finalizado?`)) return;
+// Ejecuta una acción sobre un release con los botones bloqueados; muestra el error o la nota.
+async function relRun(r, call) {
   relBusy = true;
+  relWorking = r.name;
   renderReleases();
   relError("");
   relNote("");
   try {
-    const resp = await post(`/api/releases/${encodeURIComponent(r.name)}/status`, { status });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
-    r.status = data.status;
-    r.finishedAt = data.finishedAt;
-    relNote(`Release ${r.name}: ${status === "finalizado" ? "finalizado" : "reabierto"}.`);
+    relNote(await call());
   } catch (e) {
     relError(e.message);
   } finally {
     relBusy = false;
+    relWorking = "";
     renderReleases();
   }
+}
+
+async function relPost(r, action, body) {
+  const resp = await post(`/api/releases/${encodeURIComponent(r.name)}/${action}`, body);
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
+  return data;
+}
+
+function relSetStatus(r, status) {
+  if (status === "finalizado" && !confirm(`¿Marcar el release ${r.name} como finalizado?`)) return;
+  return relRun(r, async () => {
+    const data = await relPost(r, "status", { status });
+    r.status = data.status;
+    r.releasedAt = data.releasedAt;
+    r.finishedAt = data.finishedAt;
+    return `Release ${r.name}: ${status === "finalizado" ? "finalizado" : "reabierto"}.`;
+  });
+}
+
+function relLiberarAvisos(r) {
+  const avisos = [];
+  if (!r.jars.length) avisos.push("No tiene JARs en JARs/OSB ni en JARs/SOA.");
+  const bad = r.jars.filter((j) => j.errores > 0);
+  if (bad.length) avisos.push("JARs con errores de validación: " + bad.map((j) => `${j.nombre} (${j.errores})`).join(", ") + ".");
+  const current = r.packages.find((p) => !p.backup);
+  if (current) avisos.push(`Ya existe ${current.nombre}; se conservará como backup.`);
+  return avisos;
+}
+
+function relLiberar(r) {
+  const avisos = relLiberarAvisos(r);
+  const msg = `¿Liberar el release ${r.name}?\nSe generará Pase_Produccion_${r.name}.zip con las carpetas del release (sin control).` +
+    (avisos.length ? "\n\nAvisos:\n- " + avisos.join("\n- ") : "");
+  if (!confirm(msg)) return;
+  return relRun(r, async () => {
+    const data = await relPost(r, "liberar");
+    try { await relFetch(); } catch (e) { r.status = data.status; r.releasedAt = data.releasedAt; }
+    return `Release ${r.name} liberado: ${data.zip}` + (data.backup ? ` (backup del anterior: ${data.backup})` : "") + ".";
+  });
 }
 
 $("relRefresh").addEventListener("click", relLoad);
