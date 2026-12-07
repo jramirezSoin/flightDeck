@@ -78,7 +78,8 @@ public class ValidationStep implements PipelineStep {
                     : jarName;
             Path controlDir = Paths.get(context.getReleaseDir(), context.getRelease(), "control");
             Path errorFile = controlDir.resolve(base + ".error");
-
+            Path carpeta = Paths.get(context.getReleaseDir() + "/" + context.getRelease());
+            normalizeChecklist(context, carpeta);
             if (errors.isEmpty()) {
                 Files.deleteIfExists(errorFile);
                 return "";
@@ -86,7 +87,6 @@ public class ValidationStep implements PipelineStep {
             Files.createDirectories(controlDir);
             Files.write(errorFile, errors.stream().map(Error::getError).collect(Collectors.toList()), StandardCharsets.UTF_8);
             LOG.info("Errores guardados en " + errorFile);
-            Path carpeta = Paths.get(context.getReleaseDir() + "/" + context.getRelease());
             actualizarChecklist(context, carpeta, errors);
             return " (detalle en " + errorFile + ")";
         } catch (IOException e) {
@@ -98,8 +98,17 @@ public class ValidationStep implements PipelineStep {
     private void actualizarChecklist(PipelineContext context, Path carpeta, List<Error> errors) {
         Path xlsx = carpeta.resolve("Documentación").resolve("Checklist_Pases_Produccion_SOA_OSB (" + context.getRelease() + ").xlsx");
         try {
-            ExcelService.normalizeCells(xlsx, context.isOSB()? "OSB" : "SOA", context.getArchivo());
             ExcelService.setErrors(xlsx, errors, context.isOSB()? "OSB" : "SOA", context.getArchivo());
+        } catch (Exception e) {
+            LOG.warning("No se pudo actualizar el checklist " + xlsx + ": "
+                    + (e.getMessage() != null ? e.getMessage() : e.toString()));
+        }
+    }
+
+    private void normalizeChecklist(PipelineContext context, Path carpeta) {
+        Path xlsx = carpeta.resolve("Documentación").resolve("Checklist_Pases_Produccion_SOA_OSB (" + context.getRelease() + ").xlsx");
+        try {
+            ExcelService.normalizeCells(xlsx, context.isOSB()? "OSB" : "SOA", context.getArchivo());
         } catch (Exception e) {
             LOG.warning("No se pudo actualizar el checklist " + xlsx + ": "
                     + (e.getMessage() != null ? e.getMessage() : e.toString()));

@@ -38,6 +38,7 @@
         <button type="button" class="nav-item active" data-view="install" aria-current="page"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Instalar</button>
         <button type="button" class="nav-item" data-view="create"><i class="bi bi-plus-square" aria-hidden="true"></i> Crear</button>
         <button type="button" class="nav-item" data-view="release"><i class="bi bi-box-seam" aria-hidden="true"></i> Release</button>
+        <button type="button" class="nav-item" data-view="releases"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Releases</button>
       </div>
       <div class="nav-group">
         <button type="button" class="nav-item" data-view="git"><i class="bi bi-git" aria-hidden="true"></i> Git</button>
@@ -237,6 +238,31 @@
               <button type="submit" id="runRelease" class="btn btn-primary"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Crear release</span></button>
             </div>
           </form>
+        </section>
+
+        <!-- Vista: Releases (listado y estado) -->
+        <section id="view-releases" data-view="releases" aria-labelledby="t-releases" hidden>
+          <header class="page-head">
+            <h2 id="t-releases">Releases</h2>
+            <p>Consulta los releases creados y márcalos como finalizados.</p>
+          </header>
+
+          <div class="card">
+            <div class="field-row field-row-end">
+              <div class="field field-grow">
+                <label for="relFilter">Mostrar</label>
+                <select id="relFilter">
+                  <option value="all">Todos</option>
+                  <option value="en_progreso">En progreso</option>
+                  <option value="finalizado">Finalizados</option>
+                </select>
+              </div>
+              <button type="button" id="relRefresh" class="btn"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Actualizar</span></button>
+            </div>
+            <p class="git-branch" id="relDir" hidden></p>
+            <p class="field-error" id="relError" role="alert" hidden></p>
+            <ul id="relList" class="rel-list" aria-label="Releases"></ul>
+          </div>
         </section>
 
         <!-- Vista: Git -->

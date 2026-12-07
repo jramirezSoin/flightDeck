@@ -54,6 +54,7 @@ function showView(name) {
   });
   document.body.dataset.view = name;  // el CSS oculta pre-vuelo/pasos en la vista Git
   if (name === "git" && !gitLoaded) gitRefresh();
+  if (name === "releases") relLoad();
   if (name === "util") utilLoad();
 }
 document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
@@ -380,6 +381,134 @@ $("cancel").addEventListener("click", async () => {
   $("cancel").disabled = true;
   await post(`/api/jobs/${currentJob}/cancel`);
 });
+
+// --- Vista Releases ----------------------------------------------------------
+let relData = [];
+let relBusy = false;
+
+function relError(text) {
+  const el = $("relError");
+  el.textContent = text || "";
+  el.hidden = !text;
+}
+
+function relFmtDate(iso) {
+  return iso ? iso.replace("T", " ") : "—";
+}
+
+function relRow(label, value) {
+  const div = document.createElement("div");
+  const dt = document.createElement("span");
+  dt.className = "rel-label";
+  dt.textContent = label;
+  div.append(dt, value);
+  return div;
+}
+
+function renderReleases() {
+  const filter = $("relFilter").value;
+  const ul = $("relList");
+  ul.innerHTML = "";
+  const items = relData.filter((r) => filter === "all" || r.status === filter);
+  if (!items.length) {
+    const li = document.createElement("li");
+    li.className = "git-empty";
+    li.textContent = relData.length ? "Ningún release con ese estado." : "No hay releases.";
+    ul.appendChild(li);
+    return;
+  }
+  items.forEach((r) => {
+    const done = r.status === "finalizado";
+    const li = document.createElement("li");
+    li.className = "rel-item";
+
+    const head = document.createElement("div");
+    head.className = "rel-head";
+    const title = document.createElement("strong");
+    title.className = "git-name";
+    title.textContent = r.name;
+    const pill = document.createElement("span");
+    pill.className = "pill " + (done ? "pill-done" : "pill-work");
+    pill.textContent = done ? "Finalizado" : "En progreso";
+    head.append(title, pill);
+    li.appendChild(head);
+
+    const desc = document.createElement("p");
+    desc.className = "rel-desc";
+    desc.textContent = r.description || "(sin descripción)";
+    li.appendChild(desc);
+
+    li.appendChild(relRow("Creado", document.createTextNode(relFmtDate(r.createdAt))));
+    if (done) li.appendChild(relRow("Finalizado", document.createTextNode(relFmtDate(r.finishedAt))));
+    if (r.jars.length) {
+      li.appendChild(relRow("JARs", document.createTextNode(r.jars.map((j) => `${j.tipo}: ${j.nombre}`).join(", "))));
+    }
+    r.errors.forEach((e) => {
+      const span = document.createElement("span");
+      span.className = e.errores ? "rel-bad" : "";
+      span.textContent = `${e.archivo} (${e.errores} error(es))`;
+      li.appendChild(relRow("Validación", span));
+    });
+    if (r.warning) {
+      const warn = document.createElement("p");
+      warn.className = "rel-warning";
+      warn.textContent = r.warning;
+      li.appendChild(warn);
+    }
+
+    if (!r.warning) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn";
+      btn.disabled = relBusy;
+      btn.innerHTML = `<i class="bi ${done ? "bi-arrow-counterclockwise" : "bi-check2-circle"}" aria-hidden="true"></i><span></span>`;
+      btn.querySelector("span").textContent = done ? "Reabrir" : "Marcar finalizado";
+      btn.addEventListener("click", () => relSetStatus(r, done ? "en_progreso" : "finalizado"));
+      li.appendChild(btn);
+    }
+    ul.appendChild(li);
+  });
+}
+
+async function relLoad() {
+  relError("");
+  try {
+    const resp = await fetch("/api/releases");
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
+    relData = data.releases;
+    $("relDir").textContent = data.dir;
+    $("relDir").hidden = false;
+    renderReleases();
+  } catch (e) {
+    relData = [];
+    renderReleases();
+    relError(e.message);
+  }
+}
+
+async function relSetStatus(r, status) {
+  if (status === "finalizado" && !confirm(`¿Marcar el release ${r.name} como finalizado?`)) return;
+  relBusy = true;
+  renderReleases();
+  relError("");
+  try {
+    const resp = await post(`/api/releases/${encodeURIComponent(r.name)}/status`, { status });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
+    r.status = data.status;
+    r.finishedAt = data.finishedAt;
+    setStatus(`Release ${r.name}: ${status === "finalizado" ? "finalizado" : "reabierto"}`, "ok");
+  } catch (e) {
+    relError(e.message);
+  } finally {
+    relBusy = false;
+    renderReleases();
+  }
+}
+
+$("relRefresh").addEventListener("click", relLoad);
+$("relFilter").addEventListener("change", renderReleases);
 
 // --- Vista Git ---------------------------------------------------------------
 let gitLoaded = false;

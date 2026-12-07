@@ -365,7 +365,22 @@ input[aria-invalid="true"] { border-color: var(--app-alarm); }
 body[data-view="git"] .preflight,
 body[data-view="git"] .preflight-detail,
 body[data-view="git"] #panel-steps,
-body[data-view="git"] #cancel { display: none; }
+body[data-view="git"] #cancel,
+body[data-view="releases"] .preflight,
+body[data-view="releases"] .preflight-detail,
+body[data-view="releases"] #panel-steps,
+body[data-view="releases"] #cancel { display: none; }
+
+/* ---------- Vista Releases ---------- */
+.rel-list { list-style: none; padding: 0; margin-top: 1rem; display: grid; gap: .75rem; }
+.rel-item { padding: .75rem 1rem; background: var(--app-bg); border: 1px solid var(--app-line); border-radius: var(--r-control); display: grid; gap: .35rem; justify-items: start; }
+.rel-head { display: flex; align-items: center; gap: .75rem; }
+.rel-desc { margin: 0; color: var(--app-ink); }
+.rel-label { margin-right: .5rem; color: var(--app-muted); font-size: .85rem; }
+.rel-bad { color: var(--app-alarm); }
+.rel-warning { margin: 0; color: var(--app-warn-ink); font-size: .85rem; }
+.rel-item .btn { margin-top: .35rem; }
+.pill-done { background: var(--app-accent-soft); color: var(--app-accent-ink); }
 
 .field-row-end { align-items: flex-end; }
 textarea {

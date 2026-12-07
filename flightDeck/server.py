@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import bntag_runner as bntag
 from . import git_runner as git
+from . import releases
 from . import utilidades_web as utilidades
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -21,6 +22,7 @@ MAX_BODY_UTIL = 12 * 1024 * 1024
 RE_JOB = re.compile(r"^/api/jobs/([0-9a-f]+)/(events|cancel)$")
 RE_UTIL_RUN = re.compile(r"^/api/util/([a-z0-9_]+)/([a-z_]+)$")
 RE_UTIL_JOB = re.compile(r"^/api/util/jobs/([0-9a-f]+)$")
+RE_RELEASE_STATUS = re.compile(r"^/api/releases/([A-Za-z0-9_.-]+)/status$")
 GIT_OPS = ("add", "restore", "commit", "push")
 
 
@@ -82,6 +84,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/git/status":
             repo = parse_qs(url.query).get("path", [""])[0]
             self._git(lambda: git.status(repo))
+        elif path == "/api/releases":
+            self._releases(releases.list_releases)
         elif path == "/api/util/tools":
             self._html(utilidades.herramientas_html())
         elif RE_UTIL_JOB.match(path):
@@ -141,6 +145,12 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/git/") and path[len("/api/git/"):] in GIT_OPS:
             self._git_op(path[len("/api/git/"):])
             return
+        m = RE_RELEASE_STATUS.match(path)
+        if m:
+            req = self._body()
+            if req is not None:
+                self._releases(lambda: releases.set_status(m.group(1), req.get("status")))
+            return
         m = RE_UTIL_RUN.match(path)
         if m:
             self._util_run(m.group(1), m.group(2))
@@ -180,6 +190,12 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             self._json(400, {"error": "JSON inválido"})
             return None
+
+    def _releases(self, call) -> None:
+        try:
+            self._json(200, call())
+        except ValueError as exc:  # error de entrada/configuración: se muestra al usuario
+            self._json(400, {"error": str(exc)})
 
     def _git(self, call) -> None:
         try:

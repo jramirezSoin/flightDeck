@@ -35,7 +35,8 @@ public class ReleaseInfo {
         String json = "{\n"
                 + "  \"name\": \"" + escape(name) + "\",\n"
                 + "  \"description\": \"" + escape(description == null ? "" : description) + "\",\n"
-                + "  \"createdAt\": \"" + LocalDateTime.now().withNano(0) + "\"\n"
+                + "  \"createdAt\": \"" + LocalDateTime.now().withNano(0) + "\",\n"
+                + "  \"status\": \"en_progreso\"\n"
                 + "}\n";
 
         Files.createDirectories(target.getParent());

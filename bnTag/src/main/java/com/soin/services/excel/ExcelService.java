@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.logging.Logger;
 import java.util.List;
+import java.util.Arrays;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -17,7 +18,9 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.ss.usermodel.CellType;
 import com.soin.services.validation.Error;
+import org.apache.poi.ss.usermodel.FormulaEvaluator;
 
 /**
  * Edición del Checklist_Pases_Produccion_SOA_OSB del release (el xlsx no debe
@@ -78,12 +81,31 @@ public class ExcelService {
                     Sheet newSheet = wb.cloneSheet(clonedIndex);
                     wb.setSheetName(wb.getSheetIndex(newSheet), servicio);
 
-                    for (String cellRef : List.of("E23", "E24", "E25", "E26", "E27", "E28", "E29", "E30","E31")) {
+                    List<String> SOA_CELLS = Arrays.asList(
+                            "E23", "E24", "E25", "E26", "E27", "E28", "E29", "E30", "E31");
+
+                    List<String> OSB_CELLS = Arrays.asList(
+                            "E8", "E9", "E10", "E11", "E12", "E13", "E14", "E15",
+                            "E16", "E17", "E18", "E19", "E20", "E21", "E22",
+                            "E32", "E38");
+                    for (String cellRef : SOA_CELLS) {
                         updateCell(newSheet, cellRef, soaStatus);
                     }
-                    for (String cellRef : List.of("E8", "E9", "E10", "E11", "E12", "E13", "E14", "E15","E16", "E17", "E18", "E19", "E20", "E21", "E22","E32", "E38")) {
+                    for (String cellRef : OSB_CELLS) {
                         updateCell(newSheet, cellRef, osbStatus);
                     }
+
+                    sheet = wb.getSheetAt(1);
+
+                    int row = 3;
+                    Cell cell = sheet.getRow(row++).getCell(1);
+                    cell.setCellFormula(cell.getCellFormula()+ "+COUNTA("+servicio+"!E8:E53)");
+
+                    for(String estado : Arrays.asList("Pendiente","Cumple","No cumple","No aplica")){
+                        cell = sheet.getRow(row++).getCell(1);
+                        cell.setCellFormula(cell.getCellFormula()+ "+COUNTIF("+servicio+"!E8:E53,\""+estado+"\")");
+                    }
+
 
                 }
 
@@ -92,13 +114,14 @@ public class ExcelService {
                 }
             }
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-            LOG.info("Checklist actualizado: " + file);
+            LOG.info("Normalización realizada: " + file);
         } finally {
             Files.deleteIfExists(tmp);
         }
     }
 
-    public static void setErrors(Path file, List<Error> errors, String serviceType, String servicio) throws IOException {
+    public static void setErrors(Path file, List<Error> errors, String serviceType, String servicio)
+            throws IOException {
         // Se escribe a un temporal y luego se reemplaza, para no dejar el xlsx truncado
         // si algo falla.
         Path tmp = Files.createTempFile(file.getParent(), "checklist-", ".tmp");
@@ -110,12 +133,24 @@ public class ExcelService {
                 if (sheet != null) {
 
                     for (Error error : errors) {
-                        if(error.getCell() != null && !error.getCell().isEmpty())
+                        if (error.getCell() != null && !error.getCell().isEmpty())
                             updateCell(sheet, error.getCell(), NO_CUMPLE);
                     }
 
-                } else{
-                    LOG.warning("No se encontró la hoja " + servicio + " en el checklist, no se pueden escribir los errores");
+                    FormulaEvaluator evaluator = wb.getCreationHelper().createFormulaEvaluator();
+                    sheet = wb.getSheetAt(1);
+                    int row = 3;
+                    Cell cell = sheet.getRow(row++).getCell(1);
+                    evaluator.evaluateFormulaCell(cell);
+
+                    for(String estado : Arrays.asList("Pendiente","Cumple","No cumple","No aplica")){
+                        cell = sheet.getRow(row++).getCell(1);
+                        evaluator.evaluateFormulaCell(cell);
+                    }
+
+                } else {
+                    LOG.warning("No se encontró la hoja " + servicio
+                            + " en el checklist, no se pueden escribir los errores");
                     throw new IOException("No se encontró la hoja " + servicio + " en el checklist");
                 }
 
@@ -149,3 +184,4 @@ public class ExcelService {
     }
 
 }
+ 
