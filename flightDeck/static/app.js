@@ -45,19 +45,47 @@ window.addEventListener("storage", (e) => {
 });
 
 // --- Navegación entre vistas -------------------------------------------------
+// Menú en dos niveles: grupos (.nav-item) y, debajo, los subitems (.subnav-item) del grupo activo.
+// Los de bnTag están en el HTML; los de Utilidades los agrega utilLoad() desde /api/util/tools.
+const GROUP_OF = { install: "bntag", create: "bntag", release: "bntag", releases: "bntag", git: "git", util: "util" };
+let currentView = "install";
+let utilCurrent = "";  // herramienta activa de Utilidades (slug)
+
+function subnavSync() {
+  const group = GROUP_OF[currentView] || "bntag";
+  let visible = 0;
+  document.querySelectorAll("#subnav .subnav-item").forEach((it) => {
+    const mine = it.dataset.group === group;
+    it.hidden = !mine;
+    if (mine) visible++;
+    const active = mine && (it.dataset.tool ? it.dataset.tool === utilCurrent : it.dataset.view === currentView);
+    it.classList.toggle("active", active);
+    if (active) it.setAttribute("aria-current", "page"); else it.removeAttribute("aria-current");
+  });
+  $("subnav").hidden = visible === 0;  // Git no tiene subitems
+}
+
 function showView(name) {
+  currentView = name;
   document.querySelectorAll("section[data-view]").forEach((s) => { s.hidden = s.dataset.view !== name; });
   document.querySelectorAll(".nav-item").forEach((b) => {
-    const active = b.dataset.view === name;
+    const active = b.dataset.group === GROUP_OF[name];
     b.classList.toggle("active", active);
-    if (active) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    if (active) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
   });
-  document.body.dataset.view = name;  // el CSS oculta pre-vuelo/pasos en la vista Git
+  document.body.dataset.view = name;  // el CSS oculta pre-vuelo/pasos según la vista
+  subnavSync();
   if (name === "git" && !gitLoaded) gitRefresh();
   if (name === "releases") relLoad();
   if (name === "util") utilLoad();
 }
 document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+$("subnav").addEventListener("click", (ev) => {
+  const it = ev.target.closest(".subnav-item");
+  if (!it) return;
+  showView(it.dataset.view);
+  if (it.dataset.tool) utilTab(it.dataset.tool);
+});
 
 // --- Formulario Instalar -----------------------------------------------------
 // Alcance y "Compilar" solo aplican a OSB; para SOA solo queda "Importar al servidor".
@@ -385,106 +413,142 @@ $("cancel").addEventListener("click", async () => {
 // --- Vista Releases ----------------------------------------------------------
 let relData = [];
 let relBusy = false;
+let relFilter = "all";
+const relOpen = new Set();  // acordeones abiertos: sobreviven al repintado
 
-function relError(text) {
-  const el = $("relError");
+function relEl(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function relShow(id, text) {
+  const el = $(id);
   el.textContent = text || "";
   el.hidden = !text;
 }
+const relError = (text) => relShow("relError", text);
+const relNote = (text) => relShow("relNote", text);
 
 function relFmtDate(iso) {
-  return iso ? iso.replace("T", " ") : "—";
+  return iso ? iso.replace("T", " ").slice(0, 16) : "—";
 }
 
-function relRow(label, value) {
-  const div = document.createElement("div");
-  const dt = document.createElement("span");
-  dt.className = "rel-label";
-  dt.textContent = label;
-  div.append(dt, value);
-  return div;
+function relFmtSize(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1024 / 1024).toFixed(1) + " MB";
+}
+
+function relJar(j) {
+  const li = relEl("li", "rel-jar");
+  li.append(relEl("span", "rel-jar-name", j.nombre));
+  li.append(relEl("span", "rel-jar-meta", `${relFmtSize(j.tamano)} · ${relFmtDate(j.modificado)}`));
+  const bad = j.errores > 0;
+  li.append(relEl("span", "pill " + (bad ? "pill-bad" : "pill-quiet"),
+    bad ? `${j.errores} error(es)` : (j.errores === 0 ? "Sin errores" : "Sin errores registrados")));
+  return li;
+}
+
+function relFiles(r) {
+  const det = relEl("details", "rel-files");
+  det.open = relOpen.has(r.name);
+  det.addEventListener("toggle", () => { if (det.open) relOpen.add(r.name); else relOpen.delete(r.name); });
+
+  const count = (kind) => r.jars.filter((j) => j.tipo === kind).length;
+  const sum = relEl("summary");
+  sum.append(relEl("span", "rel-files-title", "Archivos"));
+  sum.append(relEl("span", "rel-files-count", `OSB ${count("OSB")} · SOA ${count("SOA")}`));
+  const chev = relEl("i", "bi bi-chevron-down rel-chev");
+  chev.setAttribute("aria-hidden", "true");
+  sum.append(chev);
+  det.append(sum);
+
+  const body = relEl("div", "rel-files-body");
+  ["OSB", "SOA"].forEach((kind) => {
+    const group = relEl("div", "rel-group");
+    group.append(relEl("h4", "rel-group-title", kind));
+    const jars = r.jars.filter((j) => j.tipo === kind);
+    if (jars.length) {
+      const ul = relEl("ul", "rel-jars");
+      jars.forEach((j) => ul.append(relJar(j)));
+      group.append(ul);
+    } else {
+      group.append(relEl("p", "rel-empty-group", "Sin JARs"));
+    }
+    body.append(group);
+  });
+  det.append(body);
+  return det;
+}
+
+function relCard(r) {
+  const done = r.status === "finalizado";
+  const li = relEl("li", "rel-card" + (done ? " is-done" : ""));
+
+  const head = relEl("div", "rel-head");
+  head.append(relEl("strong", "rel-name", r.name));
+  head.append(relEl("span", "pill " + (done ? "pill-done" : "pill-work"), done ? "Finalizado" : "En progreso"));
+  li.append(head);
+
+  li.append(relEl("p", "rel-desc", r.description || "Sin descripción"));
+  li.append(relEl("p", "rel-meta",
+    `Creado ${relFmtDate(r.createdAt)}` + (done ? ` · Finalizado ${relFmtDate(r.finishedAt)}` : "")));
+  if (r.warning) li.append(relEl("p", "rel-warning", r.warning));
+
+  li.append(relFiles(r));
+
+  if (!r.warning) {
+    const btn = relEl("button", "btn rel-action");
+    btn.type = "button";
+    btn.disabled = relBusy;
+    const icon = relEl("i", "bi " + (done ? "bi-arrow-counterclockwise" : "bi-check2-circle"));
+    icon.setAttribute("aria-hidden", "true");
+    btn.append(icon, relEl("span", "", done ? "Reabrir" : "Marcar finalizado"));
+    btn.addEventListener("click", () => relSetStatus(r, done ? "en_progreso" : "finalizado"));
+    li.append(btn);
+  }
+  return li;
 }
 
 function renderReleases() {
-  const filter = $("relFilter").value;
+  const q = $("relSearch").value.trim().toLowerCase();
+  const counts = { all: relData.length, en_progreso: 0, finalizado: 0 };
+  relData.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
+  document.querySelectorAll("#relFilter .seg-item").forEach((b) => {
+    const on = b.dataset.filter === relFilter;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.querySelector(".seg-n").textContent = counts[b.dataset.filter] || 0;
+  });
+
   const ul = $("relList");
-  ul.innerHTML = "";
-  const items = relData.filter((r) => filter === "all" || r.status === filter);
+  ul.replaceChildren();
+  const items = relData.filter((r) =>
+    (relFilter === "all" || r.status === relFilter) &&
+    (!q || (r.name + " " + r.description).toLowerCase().includes(q)));
   if (!items.length) {
-    const li = document.createElement("li");
-    li.className = "git-empty";
-    li.textContent = relData.length ? "Ningún release con ese estado." : "No hay releases.";
-    ul.appendChild(li);
+    ul.append(relEl("li", "rel-empty", relData.length ? "Ningún release coincide." : "No hay releases."));
     return;
   }
-  items.forEach((r) => {
-    const done = r.status === "finalizado";
-    const li = document.createElement("li");
-    li.className = "rel-item";
-
-    const head = document.createElement("div");
-    head.className = "rel-head";
-    const title = document.createElement("strong");
-    title.className = "git-name";
-    title.textContent = r.name;
-    const pill = document.createElement("span");
-    pill.className = "pill " + (done ? "pill-done" : "pill-work");
-    pill.textContent = done ? "Finalizado" : "En progreso";
-    head.append(title, pill);
-    li.appendChild(head);
-
-    const desc = document.createElement("p");
-    desc.className = "rel-desc";
-    desc.textContent = r.description || "(sin descripción)";
-    li.appendChild(desc);
-
-    li.appendChild(relRow("Creado", document.createTextNode(relFmtDate(r.createdAt))));
-    if (done) li.appendChild(relRow("Finalizado", document.createTextNode(relFmtDate(r.finishedAt))));
-    if (r.jars.length) {
-      li.appendChild(relRow("JARs", document.createTextNode(r.jars.map((j) => `${j.tipo}: ${j.nombre}`).join(", "))));
-    }
-    r.errors.forEach((e) => {
-      const span = document.createElement("span");
-      span.className = e.errores ? "rel-bad" : "";
-      span.textContent = `${e.archivo} (${e.errores} error(es))`;
-      li.appendChild(relRow("Validación", span));
-    });
-    if (r.warning) {
-      const warn = document.createElement("p");
-      warn.className = "rel-warning";
-      warn.textContent = r.warning;
-      li.appendChild(warn);
-    }
-
-    if (!r.warning) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn";
-      btn.disabled = relBusy;
-      btn.innerHTML = `<i class="bi ${done ? "bi-arrow-counterclockwise" : "bi-check2-circle"}" aria-hidden="true"></i><span></span>`;
-      btn.querySelector("span").textContent = done ? "Reabrir" : "Marcar finalizado";
-      btn.addEventListener("click", () => relSetStatus(r, done ? "en_progreso" : "finalizado"));
-      li.appendChild(btn);
-    }
-    ul.appendChild(li);
-  });
+  items.forEach((r) => ul.append(relCard(r)));
 }
 
 async function relLoad() {
   relError("");
+  relNote("");
   try {
     const resp = await fetch("/api/releases");
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
     relData = data.releases;
-    $("relDir").textContent = data.dir;
-    $("relDir").hidden = false;
-    renderReleases();
+    relShow("relDir", data.dir);
   } catch (e) {
     relData = [];
-    renderReleases();
     relError(e.message);
   }
+  renderReleases();
 }
 
 async function relSetStatus(r, status) {
@@ -492,13 +556,14 @@ async function relSetStatus(r, status) {
   relBusy = true;
   renderReleases();
   relError("");
+  relNote("");
   try {
     const resp = await post(`/api/releases/${encodeURIComponent(r.name)}/status`, { status });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
     r.status = data.status;
     r.finishedAt = data.finishedAt;
-    setStatus(`Release ${r.name}: ${status === "finalizado" ? "finalizado" : "reabierto"}`, "ok");
+    relNote(`Release ${r.name}: ${status === "finalizado" ? "finalizado" : "reabierto"}.`);
   } catch (e) {
     relError(e.message);
   } finally {
@@ -508,7 +573,13 @@ async function relSetStatus(r, status) {
 }
 
 $("relRefresh").addEventListener("click", relLoad);
-$("relFilter").addEventListener("change", renderReleases);
+$("relSearch").addEventListener("input", renderReleases);
+$("relFilter").addEventListener("click", (ev) => {
+  const b = ev.target.closest(".seg-item");
+  if (!b) return;
+  relFilter = b.dataset.filter;
+  renderReleases();
+});
 
 // --- Vista Git ---------------------------------------------------------------
 let gitLoaded = false;
@@ -688,6 +759,25 @@ async function utilLoad() {
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     root.innerHTML = await resp.text();
     utilLoaded = true;
+    // Las pestañas del fragmento (ocultas por CSS) alimentan los subitems del menú.
+    const subnav = $("subnav");
+    root.querySelectorAll(".util-tab").forEach((tab) => {
+      const it = document.createElement("button");
+      it.type = "button";
+      it.className = "subnav-item";
+      it.dataset.group = "util";
+      it.dataset.view = "util";
+      it.dataset.tool = tab.dataset.tool;
+      const icon = tab.querySelector("i");
+      if (icon) {
+        const i = document.createElement("i");
+        i.className = icon.className;
+        i.setAttribute("aria-hidden", "true");
+        it.append(i, " ");
+      }
+      it.append(tab.textContent.trim());
+      subnav.appendChild(it);
+    });
     const first = root.querySelector(".util-tab");
     if (first) utilTab(first.dataset.tool);
   } catch (err) {
@@ -696,12 +786,14 @@ async function utilLoad() {
 }
 
 function utilTab(slug) {
+  utilCurrent = slug;
   document.querySelectorAll("#util-root .util-tab").forEach((t) => {
     const on = t.dataset.tool === slug;
     t.classList.toggle("active", on);
     t.setAttribute("aria-selected", on ? "true" : "false");
   });
   document.querySelectorAll("#util-root .util-panel").forEach((p) => { p.hidden = p.dataset.tool !== slug; });
+  subnavSync();
 }
 
 // Sondea /api/util/jobs/<id> mientras el fragmento traiga data-poll; `seq` descarta sondeos viejos.

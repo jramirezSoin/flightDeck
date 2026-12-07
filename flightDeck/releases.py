@@ -47,30 +47,37 @@ def _text(value) -> str:
     return value if isinstance(value, str) else ""
 
 
+def _error_count(release: Path, jar: Path) -> int | None:
+    """Errores de validación del JAR: líneas de control/<jar sin .jar>.error (None si no hay archivo)."""
+    try:
+        text = (release / "control" / f"{jar.stem}.error").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    return len([ln for ln in text.splitlines() if ln.strip()])
+
+
 def _jars(release: Path) -> list[dict]:
+    """JARs instalados en JARs/OSB y JARs/SOA con tamaño (bytes), fecha y errores de validación."""
     out = []
     for kind in ("OSB", "SOA"):
         try:
-            for f in sorted((release / "JARs" / kind).iterdir(), key=lambda p: p.name.lower()):
-                if f.is_file():
-                    out.append({"tipo": kind, "nombre": f.name})
+            files = sorted((release / "JARs" / kind).iterdir(), key=lambda p: p.name.lower())
         except OSError:
             continue
-    return out
-
-
-def _errors(release: Path) -> list[dict]:
-    out = []
-    try:
-        files = sorted((release / "control").glob("*.error"), key=lambda p: p.name.lower())
-    except OSError:
-        return out
-    for f in files:
-        try:
-            count = len([ln for ln in f.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()])
-        except OSError:
-            count = 0
-        out.append({"archivo": f.name, "errores": count})
+        for f in files:
+            try:
+                if not f.is_file():
+                    continue
+                st = f.stat()
+            except OSError:
+                continue
+            out.append({
+                "tipo": kind,
+                "nombre": f.name,
+                "tamano": st.st_size,
+                "modificado": datetime.fromtimestamp(st.st_mtime).replace(microsecond=0).isoformat(),
+                "errores": _error_count(release, f),
+            })
     return out
 
 
@@ -92,7 +99,6 @@ def list_releases() -> dict:
             "status": status if status in ESTADOS else EN_PROGRESO,
             "finishedAt": _text(data.get("finishedAt")),
             "jars": _jars(folder),
-            "errors": _errors(folder),
             "warning": aviso,
         })
     # Más reciente primero; sin fecha al final (orden estable por nombre).

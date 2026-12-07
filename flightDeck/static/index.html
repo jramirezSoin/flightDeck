@@ -27,34 +27,37 @@
   <a class="skip" href="#main">Saltar al contenido</a>
 
   <header class="navbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true"><i class="bi bi-grid-1x2-fill"></i></span>
-      <span class="brand-name">FlightDeck</span>
+    <div class="navbar-main">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i class="bi bi-grid-1x2-fill"></i></span>
+        <span class="brand-name">FlightDeck</span>
+      </div>
+
+      <!-- Nivel 1: grupos. data-view es la vista que abre el grupo por defecto. -->
+      <nav class="nav" aria-label="Herramientas">
+        <button type="button" class="nav-item active" data-group="bntag" data-view="install" aria-current="true"><i class="bi bi-boxes" aria-hidden="true"></i> bnTag</button>
+        <button type="button" class="nav-item" data-group="git" data-view="git"><i class="bi bi-git" aria-hidden="true"></i> Git</button>
+        <button type="button" class="nav-item" data-group="util" data-view="util"><i class="bi bi-tools" aria-hidden="true"></i> Utilidades</button>
+      </nav>
+
+      <div class="nav-tools">
+        <button type="button" id="accent-toggle" class="theme-toggle" aria-label="Cambiar acento (mint / purple)" title="Cambiar acento">
+          <span class="accent-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Cambiar entre tema claro y oscuro" title="Cambiar tema">
+          <i class="bi bi-moon-stars-fill i-moon" aria-hidden="true"></i><i class="bi bi-sun-fill i-sun" aria-hidden="true"></i>
+        </button>
+      </div>
+      <span id="theme-live" class="sr" role="status" aria-live="polite"></span>
     </div>
 
-    <nav class="nav" aria-label="Herramientas">
-      <div class="nav-group">
-        
-        <button type="button" class="nav-item active" data-view="install" aria-current="page"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Instalar</button>
-        <button type="button" class="nav-item" data-view="create"><i class="bi bi-plus-square" aria-hidden="true"></i> Crear</button>
-        <button type="button" class="nav-item" data-view="release"><i class="bi bi-box-seam" aria-hidden="true"></i> Release</button>
-        <button type="button" class="nav-item" data-view="releases"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Releases</button>
-      </div>
-      <div class="nav-group">
-        <button type="button" class="nav-item" data-view="git"><i class="bi bi-git" aria-hidden="true"></i> Git</button>
-        <button type="button" class="nav-item" data-view="util"><i class="bi bi-tools" aria-hidden="true"></i> Utilidades</button>
-      </div>
+    <!-- Nivel 2: subitems del grupo activo (los de Utilidades los agrega app.js desde /api/util/tools). -->
+    <nav class="subnav" id="subnav" aria-label="Secciones del grupo">
+      <button type="button" class="subnav-item active" data-group="bntag" data-view="install" aria-current="page"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Instalar</button>
+      <button type="button" class="subnav-item" data-group="bntag" data-view="create"><i class="bi bi-plus-square" aria-hidden="true"></i> Crear</button>
+      <button type="button" class="subnav-item" data-group="bntag" data-view="release"><i class="bi bi-box-seam" aria-hidden="true"></i> Nuevo release</button>
+      <button type="button" class="subnav-item" data-group="bntag" data-view="releases"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Releases</button>
     </nav>
-
-    <div class="nav-tools">
-      <button type="button" id="accent-toggle" class="theme-toggle" aria-label="Cambiar acento (mint / purple)" title="Cambiar acento">
-        <span class="accent-dot" aria-hidden="true"></span>
-      </button>
-      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Cambiar entre tema claro y oscuro" title="Cambiar tema">
-        <i class="bi bi-moon-stars-fill i-moon" aria-hidden="true"></i><i class="bi bi-sun-fill i-sun" aria-hidden="true"></i>
-      </button>
-    </div>
-    <span id="theme-live" class="sr" role="status" aria-live="polite"></span>
   </header>
 
   <main id="main" tabindex="-1">
@@ -247,22 +250,22 @@
             <p>Consulta los releases creados y márcalos como finalizados.</p>
           </header>
 
-          <div class="card">
-            <div class="field-row field-row-end">
-              <div class="field field-grow">
-                <label for="relFilter">Mostrar</label>
-                <select id="relFilter">
-                  <option value="all">Todos</option>
-                  <option value="en_progreso">En progreso</option>
-                  <option value="finalizado">Finalizados</option>
-                </select>
-              </div>
-              <button type="button" id="relRefresh" class="btn"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Actualizar</span></button>
+          <div class="rel-toolbar">
+            <div class="seg" id="relFilter" role="group" aria-label="Filtrar por estado">
+              <button type="button" class="seg-item active" data-filter="all" aria-pressed="true">Todos <span class="seg-n">0</span></button>
+              <button type="button" class="seg-item" data-filter="en_progreso" aria-pressed="false">En progreso <span class="seg-n">0</span></button>
+              <button type="button" class="seg-item" data-filter="finalizado" aria-pressed="false">Finalizados <span class="seg-n">0</span></button>
             </div>
-            <p class="git-branch" id="relDir" hidden></p>
-            <p class="field-error" id="relError" role="alert" hidden></p>
-            <ul id="relList" class="rel-list" aria-label="Releases"></ul>
+            <div class="rel-search">
+              <label class="sr" for="relSearch">Buscar release</label>
+              <input id="relSearch" type="text" autocomplete="off" spellcheck="false" placeholder="Buscar por nombre o descripción">
+            </div>
+            <button type="button" id="relRefresh" class="btn"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Actualizar</span></button>
           </div>
+          <p class="rel-dir" id="relDir" hidden></p>
+          <p class="field-error" id="relError" role="alert" hidden></p>
+          <p class="rel-note" id="relNote" role="status" aria-live="polite" hidden></p>
+          <ul id="relList" class="rel-grid" aria-label="Releases"></ul>
         </section>
 
         <!-- Vista: Git -->
