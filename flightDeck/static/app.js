@@ -121,6 +121,24 @@ async function loadProjects() {
 }
 $("name").addEventListener("focus", loadProjects);
 
+// Sugerencias del campo "Parte de una HU": releases que aún no están finalizados.
+async function loadReleaseNames() {
+  try {
+    const resp = await fetch("/api/releases");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const list = $("releaseList");
+    list.innerHTML = "";
+    (data.releases || []).filter((r) => r.status !== "finalizado" && !r.warning).forEach((r) => {
+      const opt = document.createElement("option");
+      opt.value = r.name;
+      if (r.description) opt.label = `${r.name} — ${r.description}`;
+      list.appendChild(opt);
+    });
+  } catch (e) { /* sin sugerencias: el campo sigue siendo texto libre */ }
+}
+$("createRelease").addEventListener("focus", loadReleaseNames);
+
 // Comando equivalente (los controles están en positivo; el comando usa los flags de consola).
 function installArgs() {
   const osb = $("target").value === "osb";
@@ -140,6 +158,8 @@ function createArgs() {
   const area = $("dvmArea").value.trim();
   if (osb && area) {
     args.push("--dvmArea", /\s/.test(area) ? `"${area}"` : area, "--dvmComplexity", $("dvmComplexity").value);
+    const hu = $("createRelease").value.trim();
+    if (hu) args.push("--release", hu);
   }
   return args;
 }
@@ -166,7 +186,7 @@ function refreshCreateForm() {
 $("createTarget").addEventListener("change", refreshCreateForm);
 $("dvmArea").addEventListener("input", () => { clearError("dvmArea"); refreshCommands(); });
 $("dvmComplexity").addEventListener("change", refreshCommands);
-["name", "createName", "release", "releaseName", "releaseDescription"].forEach((id) => $(id).addEventListener("input", () => { clearError(id); refreshCommands(); }));
+["name", "createName", "createRelease", "release", "releaseName", "releaseDescription"].forEach((id) => $(id).addEventListener("input", () => { clearError(id); refreshCommands(); }));
 ["scopeGit", "scopeProject", "doCompile", "doImport", "rest"].forEach((id) => $(id).addEventListener("change", refreshCommands));
 
 // Validación en línea: el error va bajo su propio campo.
@@ -181,7 +201,7 @@ function clearError(inputId) {
   const input = $(inputId);
   input.removeAttribute("aria-invalid");
   const errIds = {
-    name: "nameError", createName: "createNameError", dvmArea: "dvmAreaError",
+    name: "nameError", createName: "createNameError", dvmArea: "dvmAreaError", createRelease: "createReleaseError",
     release: "releaseError", releaseName: "releaseNameError", releaseDescription: "releaseDescriptionError",
   };
   $(errIds[inputId]).hidden = true;
@@ -350,8 +370,18 @@ $("create-form").addEventListener("submit", (ev) => {
     showError("dvmArea", "dvmAreaError", "Solo letras, números, espacios, '_', '-' y '.' (máx. 60).");
     return;
   }
+  const hu = osb ? $("createRelease").value.trim() : "";
+  if (hu && !NAME_RE.test(hu)) {
+    showError("createRelease", "createReleaseError", "Solo letras, números, '_', '-' y '.'.");
+    return;
+  }
+  if (hu && !area) {
+    showError("dvmArea", "dvmAreaError", "Para agregar el OSB a una HU indica el área de aplicación (genera el XML de DVM).");
+    return;
+  }
   const body = { target: $("createTarget").value, name: $("createName").value.trim(), create: true, rest: $("rest").checked };
   if (osb && area) { body.dvmArea = area; body.dvmComplexity = $("dvmComplexity").value; }
+  if (hu) body.release = hu;
   runJob(body);
 });
 
@@ -458,6 +488,13 @@ const REL_STATE = {
   finalizado: { label: "Finalizado", pill: "pill-done", card: " is-done" },
 };
 
+function relDvm(d) {
+  const li = relEl("li", "rel-jar");
+  li.append(relEl("span", "rel-jar-name", d.nombre));
+  li.append(relEl("span", "rel-jar-meta", `${relFmtSize(d.tamano)} · ${relFmtDate(d.modificado)}`));
+  return li;
+}
+
 function relPackage(p) {
   const li = relEl("li", "rel-jar");
   li.append(relEl("span", "rel-jar-name", p.nombre));
@@ -503,9 +540,12 @@ function relFiles(r) {
     const jars = r.jars.filter((j) => j.tipo === kind);
     body.append(relGroup(kind, jars.length ? relUl(jars, relJar) : null, "Sin JARs"));
   });
+  const dvms = r.dvms || [];
+  if (dvms.length) body.append(relGroup("DVM", relUl(dvms, relDvm)));
   if (r.packages.length) body.append(relGroup("Pase de producción", relUl(r.packages, relPackage)));
   return relAccordion(r, "files", "Archivos",
-    `OSB ${count("OSB")} · SOA ${count("SOA")}` + (r.packages.length ? ` · ZIP ${r.packages.length}` : ""), body);
+    `OSB ${count("OSB")} · SOA ${count("SOA")}` + (dvms.length ? ` · DVM ${dvms.length}` : "") +
+    (r.packages.length ? ` · ZIP ${r.packages.length}` : ""), body);
 }
 
 // Historial: línea de tiempo con el movimiento más reciente arriba.

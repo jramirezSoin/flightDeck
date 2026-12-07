@@ -157,6 +157,28 @@ def _jars(release: Path) -> list[dict]:
     return out
 
 
+def _dvms(release: Path) -> list[dict]:
+    """XML de DVM agregados al release (carpeta DVMs/), por nombre."""
+    out = []
+    try:
+        files = sorted((release / "DVMs").iterdir(), key=lambda p: p.name.lower())
+    except OSError:
+        return out
+    for f in files:
+        try:
+            if not f.is_file():
+                continue
+            st = f.stat()
+        except OSError:
+            continue
+        out.append({
+            "nombre": f.name,
+            "tamano": st.st_size,
+            "modificado": datetime.fromtimestamp(st.st_mtime).replace(microsecond=0).isoformat(),
+        })
+    return out
+
+
 def _packages(release: Path) -> list[dict]:
     """Zips de pase en la raíz del release: el vigente primero y luego los backups (más nuevo primero)."""
     current = f"{ZIP_PREFIX}{release.name}.zip"
@@ -251,6 +273,7 @@ def list_releases() -> dict:
             "releasedAt": _text(data.get("releasedAt")),
             "finishedAt": _text(data.get("finishedAt")),
             "jars": _jars(folder),
+            "dvms": _dvms(folder),
             "packages": _packages(folder),
             "history": _history(folder),
             "warning": aviso,

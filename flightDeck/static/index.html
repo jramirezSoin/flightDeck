@@ -190,6 +190,14 @@
                   <option value="ramificado">Ramificado</option>
                 </select>
               </div>
+              <div class="field">
+                <label for="createRelease">Parte de una HU (release)</label>
+                <input id="createRelease" type="text" list="releaseList" autocomplete="off" spellcheck="false"
+                       placeholder="Opcional. Ej.: HU217172" aria-describedby="createReleaseHint createReleaseError">
+                <datalist id="releaseList"></datalist>
+                <small id="createReleaseHint" class="field-hint">El XML de DVM se copia a DVMs/ del release. Requiere el área de aplicación.</small>
+              </div>
+              <p class="field-error" id="createReleaseError" role="alert" hidden></p>
             </fieldset>
 
             <fieldset class="group" data-for="osb">

@@ -24,6 +24,9 @@ DVM_COMPLEXITIES =("simple", "complex", "ramificado")
 STEPS_SOA = ["LoadContext", "UploadFileStep", "ImportStep", "ReleaseStep", "ValidationStep"]
 STEPS_SOA_CREATE = ["LoadContext", "CreateSOAStep"]
 STEPS_OSB_CREATE = ["LoadContext", "CheckDVMStep", "UploadFileStep", "ImportStep", "CreateOSBStep"]
+# Crear un OSB como parte de una HU: se verifica el release al inicio y al final se copia el XML de DVM a DVMs/.
+STEPS_OSB_CREATE_RELEASE = ["LoadContext", "CheckReleaseStep", "CheckDVMStep", "UploadFileStep", "ImportStep",
+                            "CreateOSBStep", "ReleaseDvmStep"]
 STEPS_OSB = ["LoadContext", "GitStatusStep", "OSBCompile", "UploadFileStep", "ImportStep", "ReleaseStep", "ValidationStep"]
 STEPS_RELEASE = ["LoadContext", "ReleaseStep"]
 
@@ -96,6 +99,14 @@ def list_projects(kind: str) -> list[str]:
     return sorted(names, key=str.lower)
 
 
+def _release_exists(release: str) -> bool | None:
+    """¿Existe <dest.release.dir>/<release>/control/release.json? None si dest.release.dir no está configurado."""
+    root = read_property("dest.release.dir").replace("\\\\", "\\")
+    if not root:
+        return None
+    return (Path(root) / release / "control" / "release.json").is_file()
+
+
 def validate_request(req: dict) -> tuple[list[str], list[str]]:
     """Valida la petición y devuelve (args de bnTag, pasos esperados)."""
     target = req.get("target")
@@ -119,8 +130,6 @@ def validate_request(req: dict) -> tuple[list[str], list[str]]:
     release = req.get("release") or ""
     if not isinstance(release, str) or (release and not NAME_RE.match(release)):
         raise RunError("Release inválido: solo letras, números, '_', '-' y '.'")
-    if release and req.get("create"):
-        raise RunError("--release no aplica con --create")
 
     flags = {}
     for key in ("project", "skipCompile", "skipImport", "create", "rest"):
@@ -130,6 +139,8 @@ def validate_request(req: dict) -> tuple[list[str], list[str]]:
         flags[key] = value
 
     if target == "soa":
+        if release and flags["create"]:
+            raise RunError("--release con --create solo aplica a OSB")
         if flags["skipCompile"] or flags["project"]:
             raise RunError("--skipCompile y --project solo aplican a OSB")
         if flags["rest"] and not flags["create"]:
@@ -166,6 +177,14 @@ def validate_request(req: dict) -> tuple[list[str], list[str]]:
             raise RunError("Complejidad inválida: simple, complex o ramificado")
         if area:
             args += ["--dvmArea", area, "--dvmComplexity", complexity]
+        if release:
+            # HU: el XML de DVM generado se copia a DVMs/ del release, que debe existir antes de crear nada.
+            if not area:
+                raise RunError("Para agregar el OSB a una HU indica el área de aplicación (genera el XML de DVM)")
+            if _release_exists(release) is False:
+                raise RunError(f"El release {release} no existe; créalo primero en la vista «Nuevo release»")
+            args += ["--release", release]
+            return args, list(STEPS_OSB_CREATE_RELEASE)
         return args, list(STEPS_OSB_CREATE)
 
     args = ["-osb", name]
