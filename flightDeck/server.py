@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import bntag_runner as bntag
 from . import git_runner as git
-from . import releases
+from . import release_mail, releases
 from . import utilidades_web as utilidades
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -24,6 +24,7 @@ RE_UTIL_RUN = re.compile(r"^/api/util/([a-z0-9_]+)/([a-z_]+)$")
 RE_UTIL_JOB = re.compile(r"^/api/util/jobs/([0-9a-f]+)$")
 RE_RELEASE_STATUS = re.compile(r"^/api/releases/([A-Za-z0-9_.-]+)/status$")
 RE_RELEASE_LIBERAR = re.compile(r"^/api/releases/([A-Za-z0-9_.-]+)/liberar$")
+RE_RELEASE_MAIL = re.compile(r"^/api/releases/([A-Za-z0-9_.-]+)/mail$")
 GIT_OPS = ("add", "restore", "commit", "push")
 
 
@@ -87,6 +88,8 @@ class Handler(BaseHTTPRequestHandler):
             self._git(lambda: git.status(repo))
         elif path == "/api/releases":
             self._releases(releases.list_releases)
+        elif RE_RELEASE_MAIL.match(path):
+            self._releases(lambda: release_mail.build(RE_RELEASE_MAIL.match(path).group(1)))
         elif path == "/api/util/tools":
             self._html(utilidades.herramientas_html())
         elif RE_UTIL_JOB.match(path):

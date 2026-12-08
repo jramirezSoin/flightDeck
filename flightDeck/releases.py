@@ -255,6 +255,29 @@ def _history(release: Path) -> list[dict]:
     return events[:HISTORY_MAX]
 
 
+def _describe(folder: Path) -> dict:
+    """Información de un release para la pantalla (y para armar su correo)."""
+    data, aviso = _read_info(folder)
+    return {
+        "name": folder.name,
+        "description": _text(data.get("description")),
+        "createdAt": _text(data.get("createdAt")),
+        "status": _status_of(data),
+        "releasedAt": _text(data.get("releasedAt")),
+        "finishedAt": _text(data.get("finishedAt")),
+        "jars": _jars(folder),
+        "dvms": _dvms(folder),
+        "packages": _packages(folder),
+        "history": _history(folder),
+        "warning": aviso,
+    }
+
+
+def get_release(name) -> dict:
+    """Información de un solo release (mismos campos que cada elemento de list_releases)."""
+    return _describe(_release_dir(name))
+
+
 def list_releases() -> dict:
     """{"dir": ruta, "releases": [...]} con el más reciente primero."""
     root = _root()
@@ -264,20 +287,7 @@ def list_releases() -> dict:
     except OSError as exc:
         raise ValueError(f"No se pudo leer {root}: {exc}") from exc
     for folder in folders:
-        data, aviso = _read_info(folder)
-        releases.append({
-            "name": folder.name,
-            "description": _text(data.get("description")),
-            "createdAt": _text(data.get("createdAt")),
-            "status": _status_of(data),
-            "releasedAt": _text(data.get("releasedAt")),
-            "finishedAt": _text(data.get("finishedAt")),
-            "jars": _jars(folder),
-            "dvms": _dvms(folder),
-            "packages": _packages(folder),
-            "history": _history(folder),
-            "warning": aviso,
-        })
+        releases.append(_describe(folder))
     # Más reciente primero; sin fecha al final (orden estable por nombre).
     releases.sort(key=lambda r: r["name"].lower())
     releases.sort(key=lambda r: r["createdAt"], reverse=True)

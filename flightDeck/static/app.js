@@ -623,7 +623,8 @@ function relActions(r) {
   if (r.status === "liberado") {
     box.append(relButton(r, "bi-check2-circle", "Marcar finalizado", () => relSetStatus(r, "finalizado")));
   }
-  if (r.status !== "en_progreso") {
+  if (r.status !== "en_progreso") {  // liberado o finalizado: el correo se manda al liberar
+    box.append(relButton(r, "bi-envelope", "Copiar correo", () => relCopyMail(r)));
     box.append(relButton(r, "bi-arrow-counterclockwise", "Reabrir", () => relSetStatus(r, "en_progreso")));
   }
   return box;
@@ -717,6 +718,34 @@ async function relPost(r, action, body) {
   const data = await resp.json();
   if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
   return data;
+}
+
+// Copia texto al portapapeles: API moderna (127.0.0.1 es contexto seguro) y respaldo con textarea.
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(ta);
+  ta.select();
+  const ok = document.execCommand("copy");
+  ta.remove();
+  if (!ok) throw new Error("No se pudo copiar al portapapeles.");
+}
+
+// Correo de liberación: el servidor lo arma con flightDeck/body.json (se relee en cada clic).
+function relCopyMail(r) {
+  return relRun(r, async () => {
+    const resp = await fetch(`/api/releases/${encodeURIComponent(r.name)}/mail`);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Error " + resp.status);
+    await copyText(data.body);
+    return `Correo de ${r.name} copiado. Asunto sugerido: ${data.subject}`;
+  });
 }
 
 function relSetStatus(r, status) {

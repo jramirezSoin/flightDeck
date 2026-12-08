@@ -80,6 +80,20 @@ public class ExcelService {
                     int clonedIndex = wb.getSheetIndex(sheet);
                     Sheet newSheet = wb.cloneSheet(clonedIndex);
                     wb.setSheetName(wb.getSheetIndex(newSheet), servicio);
+                    wb.setSheetOrder(servicio, 0);
+
+                    int sheetIndex = wb.getSheetIndex("Hoja1");
+
+                    if (sheetIndex != -1) {
+                        wb.removeSheetAt(sheetIndex);
+                        sheet = wb.getSheetAt(1);
+                        int row = 3;
+
+                        for(String estado : Arrays.asList("total","Pendiente","Cumple","No cumple","No aplica")){
+                            Cell cell = sheet.getRow(row++).getCell(1);
+                            cell.setCellFormula(cell.getCellFormula()+ "0");
+                        }
+                    }
 
                     List<String> SOA_CELLS = Arrays.asList(
                             "E23", "E24", "E25", "E26", "E27", "E28", "E29", "E30", "E31");
