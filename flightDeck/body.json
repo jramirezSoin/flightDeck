@@ -1,12 +1,14 @@
 {
   "_ayuda": "Correo de liberación. Marcadores: {name} {description} {osbs} {soas} {dvms} {createdAt} {releasedAt} {zip}. Cada elemento de 'body' es una línea (\"\" = línea en blanco). {osbs}, {soas} y {dvms} se expanden a una línea por elemento con 'bullet'; si no hay, se usa 'empty'. Se lee en cada clic: edita y vuelve a copiar, sin reiniciar.",
-  "subject": "Pase a producción {name}",
+  "subject": "[INSTALACIÓN-APEX]: {name}, {description}", 
   "body": [
     "Buen día,",
     "",
-    "Se libera el release {name}.",
+    "Se genera el insumo de: {name}.",
     "",
-    "Descripción: {description}",
+    "DESCRIPCIÓN: {description}",
+    "",
+    "COMPUESTOS:",
     "",
     "OSB:",
     "{osbs}",
@@ -14,7 +16,15 @@
     "SOA:",
     "{soas}",
     "",
-    "Saludos."
+    "NOMBRE PASE EN 100: \\Instaladores SOA\\Pase_Produccion_{name}.zip",
+    "",
+    "DEPENDENCIAS:  N/A",
+    "",
+    "BUGS: N/A",
+    "",
+    "NOTAS: ",
+    "",
+    "Saludos,"
   ],
   "bullet": "- ",
   "empty": "(ninguno)"

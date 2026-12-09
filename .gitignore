@@ -7,6 +7,9 @@ bnTag/target/
 bnTag/security/
 bnTag/export-resource.xml
 bnTag/templatesAtomicos.xml
+# bnMonitor: generado desde application.properties.tpl, contiene datos personales
+bnMonitor/config/application.properties
+bnMonitor/target/
 # Skills de agentes instaladas con npx skills (terceros)
 .agents/
 .claude/
