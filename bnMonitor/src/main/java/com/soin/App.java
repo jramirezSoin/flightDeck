@@ -18,7 +18,7 @@ public class App {
     private static final Logger LOG = Logger.getLogger(App.class.getName());
 
     private static void printUsage() {
-        System.out.println("Uso: bnMonitor.sh -checkAccess <dd/mm/yyyy> <hh:mm:ss>");
+        System.out.println("Uso: bnMonitor.sh -checkAccess <yyyy-mm-dd> <hh:mm:ss>");
         System.out.println("-checkAccess <fecha> <hora>: Ejecuta checkAccess.sh en ambos hosts con la fecha y hora indicadas");
     }
 
@@ -44,7 +44,7 @@ public class App {
 
                 case "-checkAccess":
                     if (args.length != 3) {
-                        fail("-checkAccess requiere fecha (dd/mm/yyyy) y hora (hh:mm:ss)");
+                        fail("-checkAccess requiere fecha (yyyy-mm-dd) y hora (hh:mm:ss)");
                     }
                     try {
                         script = new CheckAccess(args[1], args[2]);
