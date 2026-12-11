@@ -12,10 +12,10 @@ fi
 
 JAVA_OPTS=$(envsubst < java_opts.txt | tr '\\' '/' | sed 's|C:|/c|g')
 CLASSPATH="."
-if [[ " $* " == *" -osb "* && " $* " != *" --skipCompile "* ]]; then
+#if [[ " $* " == *" -osb "* && " $* " != *" --skipCompile "* ]]; then
     # --create no compila: no limpiar el java.io.tmpdir (C:/Temp/osbinstance)
-    [[ " $* " != *" --create "* ]] && rm -rf /c/Temp/osbinstance
-    CLASSPATH=$(envsubst < classpath.txt | tr '\\' '/' | sed 's|C:|/c|g')
-fi
+#    [[ " $* " != *" --create "* ]] && rm -rf /c/Temp/osbinstance
+#    CLASSPATH=$(envsubst < classpath.txt | tr '\\' '/' | sed 's|C:|/c|g')
+#fi
 #echo "CLASSPATH: $CLASSPATH"
 java $JAVA_OPTS -cp "target/installbn-1.0.0.jar:${CLASSPATH}" com.soin.App "$@"

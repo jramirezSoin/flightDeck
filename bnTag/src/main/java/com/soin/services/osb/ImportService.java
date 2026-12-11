@@ -21,24 +21,17 @@ public class ImportService {
      */
     public static void importConfigJar(String configXmlPath) throws Exception {
 
-        String oracleHome = System.getenv("ORACLE_HOME");
-        if (oracleHome == null || oracleHome.trim().isEmpty()) {
-            throw new IllegalStateException("Falta la variable de ambiente ORACLE_HOME");
-        }
 
-        String script = oracleHome + "/osb/tools/configjar/configjar.sh";
+
+        String script = "configjar.sh";
         if (!new File(script).isFile()) {
             throw new IllegalStateException("No existe el script de ConfigJar: " + script);
         }
 
-        // Ruta absoluta: no depender de cómo el script resuelva el cwd.
-        String settings = new File(configXmlPath).getAbsolutePath();
-
-        // En Windows un .sh no se ejecuta directo: se invoca vía bash (Git Bash).
-        ProcessBuilder pb = new ProcessBuilder("bash", script, "-settingsfile", settings);
+        ProcessBuilder pb = new ProcessBuilder("bash", script);
         pb.redirectErrorStream(true);
 
-        LOG.info("Ejecutando ConfigJar: " + script + " -settingsfile " + settings);
+        LOG.info("Ejecutando ConfigJar");
 
         Process process = pb.start();
         Deque<String> tail = new ArrayDeque<String>();
