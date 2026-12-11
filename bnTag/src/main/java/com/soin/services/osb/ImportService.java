@@ -1,36 +1,76 @@
 package com.soin.services.osb;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.logging.Logger;
-
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 
 public class ImportService {
 
     private static final Logger LOG = Logger.getLogger(ImportService.class.getName());
 
+    /** Cantidad de líneas finales de la salida de configjar que se incluyen en el error. */
+    private static final int TAIL_LINES = 20;
+
+    /**
+     * Ejecuta {@code $ORACLE_HOME/osb/tools/configjar/configjar.sh -settingsfile <configXmlPath>}
+     * en un proceso aparte (ConfigJar en la misma JVM choca con Apache POI).
+     */
     public static void importConfigJar(String configXmlPath) throws Exception {
 
-        Class<?> configJarClass =
-                Class.forName("com.bea.alsb.tools.configjar.ConfigJar");
+        String oracleHome = System.getenv("ORACLE_HOME");
+        if (oracleHome == null || oracleHome.trim().isEmpty()) {
+            throw new IllegalStateException("Falta la variable de ambiente ORACLE_HOME");
+        }
 
-        Method mainMethod =
-                configJarClass.getMethod("main", String[].class);
+        String script = oracleHome + "/osb/tools/configjar/configjar.sh";
+        if (!new File(script).isFile()) {
+            throw new IllegalStateException("No existe el script de ConfigJar: " + script);
+        }
 
-        String[] configJarArgs = {
-            "-settingsfile",
-            configXmlPath
-        };
+        // Ruta absoluta: no depender de cómo el script resuelva el cwd.
+        String settings = new File(configXmlPath).getAbsolutePath();
+
+        // En Windows un .sh no se ejecuta directo: se invoca vía bash (Git Bash).
+        ProcessBuilder pb = new ProcessBuilder("bash", script, "-settingsfile", settings);
+        pb.redirectErrorStream(true);
+
+        LOG.info("Ejecutando ConfigJar: " + script + " -settingsfile " + settings);
+
+        Process process = pb.start();
+        Deque<String> tail = new ArrayDeque<String>();
 
         try {
-            mainMethod.invoke(null, (Object) configJarArgs);
-        } catch (InvocationTargetException e) {
-            // Relanzar el error real de ConfigJar, no el wrapper de reflection
-            Throwable cause = e.getCause() != null ? e.getCause() : e;
-            if (cause instanceof Exception) {
-                throw (Exception) cause;
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream(), Charset.defaultCharset()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    System.out.println(line); // salida en vivo de configjar
+                    if (tail.size() == TAIL_LINES) {
+                        tail.removeFirst();
+                    }
+                    tail.addLast(line);
+                }
             }
-            throw new RuntimeException(cause);
+
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                StringBuilder msg = new StringBuilder("ConfigJar terminó con código " + exitCode);
+                if (!tail.isEmpty()) {
+                    msg.append(". Últimas líneas:");
+                    for (String l : tail) {
+                        msg.append('\n').append(l);
+                    }
+                }
+                throw new RuntimeException(msg.toString());
+            }
+        } catch (InterruptedException e) {
+            process.destroy();
+            Thread.currentThread().interrupt();
+            throw e;
         }
 
         LOG.info("Import exitoso.");

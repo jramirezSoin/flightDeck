@@ -42,11 +42,6 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>com.oracle.osb</groupId>
-      <artifactId>configjar</artifactId>
-      <version>1.0</version>
-    </dependency>
-    <dependency>
       <groupId>com.github.mwiede</groupId>
       <artifactId>jsch</artifactId>
       <version>0.2.25</version>
