@@ -29,6 +29,7 @@ public class ReleaseStep implements PipelineStep {
     }
 
     @Override
+    @SuppressWarnings("UseSpecificCatch")
     public StepResult execute(PipelineContext context) {
         if ("".equals(context.getRelease())) {
             return StepResult.skipped("Inserción a release no ejecutado porque se no indicó --release");
@@ -70,6 +71,7 @@ public class ReleaseStep implements PipelineStep {
     }
 
     /** Llena el título del checklist; un problema aquí no debe impedir crear el release. */
+    @SuppressWarnings("UseSpecificCatch")
     private void actualizarChecklist(PipelineContext context, Path carpeta) {
         Path xlsx = carpeta.resolve("Documentación")
             .resolve("Checklist_Pases_Produccion_SOA_OSB (" + context.getRelease() + ").xlsx");

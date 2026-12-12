@@ -19,7 +19,6 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.ss.util.CellReference;
-import org.apache.poi.ss.usermodel.CellType;
 import com.soin.services.validation.Error;
 import org.apache.poi.ss.usermodel.FormulaEvaluator;
 
@@ -92,7 +91,7 @@ public class ExcelService {
                         sheet = wb.getSheetAt(1);
                         int row = 3;
 
-                        for(String estado : Arrays.asList("total","Pendiente","Cumple","No cumple","No aplica")){
+                        for(int i=0; i<5; i++){
                             Cell cell = sheet.getRow(row++).getCell(1);
                             cell.setCellFormula("0");
                         }
@@ -158,7 +157,7 @@ public class ExcelService {
                     Cell cell = sheet.getRow(row++).getCell(1);
                     evaluator.evaluateFormulaCell(cell);
 
-                    for(String estado : Arrays.asList("Pendiente","Cumple","No cumple","No aplica")){
+                    for(int i=0; i<4; i++){
                         cell = sheet.getRow(row++).getCell(1);
                         evaluator.evaluateFormulaCell(cell);
                     }

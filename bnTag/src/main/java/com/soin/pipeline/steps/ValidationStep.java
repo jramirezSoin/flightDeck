@@ -98,6 +98,7 @@ public class ValidationStep implements PipelineStep {
         }
     }
 
+    @SuppressWarnings("UseSpecificCatch")
     private void actualizarChecklist(PipelineContext context, Path carpeta, List<Error> errors) {
         Path xlsx = carpeta.resolve("Documentación").resolve("Checklist_Pases_Produccion_SOA_OSB (" + context.getRelease() + ").xlsx");
         try {
@@ -108,6 +109,7 @@ public class ValidationStep implements PipelineStep {
         }
     }
 
+    @SuppressWarnings("UseSpecificCatch")
     private void normalizeChecklist(PipelineContext context, Path carpeta) {
         Path xlsx = carpeta.resolve("Documentación").resolve("Checklist_Pases_Produccion_SOA_OSB (" + context.getRelease() + ").xlsx");
         try {
@@ -115,7 +117,7 @@ public class ValidationStep implements PipelineStep {
         } catch (Exception e) {
             LOG.warn("No se pudo actualizar el checklist " + xlsx + ": "
                     + (e.getMessage() != null ? e.getMessage() : e.toString()));
-            e.printStackTrace();
+            
         }
     }
 }

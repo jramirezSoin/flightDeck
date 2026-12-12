@@ -8,8 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+//import org.apache.logging.log4j.LogManager;
+//import org.apache.logging.log4j.Logger;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -24,7 +24,7 @@ public class OsbJarValidator implements JarValidator {
 
     // Revisión: ver recomendación R11 en bnTag/recomendaciones.txt.
 
-    private static final Logger LOG = LogManager.getLogger(OsbJarValidator.class.getName());
+    //private static final Logger LOG = LogManager.getLogger(OsbJarValidator.class.getName());
 
     private static final String BUSINESS_SERVICE_EXT = ".businessservice";
     private static final String PROXY_SERVICE_EXT = ".proxyservice";

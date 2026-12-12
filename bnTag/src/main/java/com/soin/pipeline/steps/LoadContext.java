@@ -25,6 +25,7 @@ public class LoadContext implements PipelineStep {
     }
 
     @Override
+    @SuppressWarnings("UseSpecificCatch")
     public StepResult execute(PipelineContext context) {
 
         try {

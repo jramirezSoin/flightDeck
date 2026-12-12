@@ -37,7 +37,7 @@ public class ImportService {
         LOG.info("Ejecutando ConfigJar");
 
         Process process = pb.start();
-        Deque<String> tail = new ArrayDeque<String>();
+        Deque<String> tail = new ArrayDeque<>();
 
         try {
             try (BufferedReader reader = new BufferedReader(

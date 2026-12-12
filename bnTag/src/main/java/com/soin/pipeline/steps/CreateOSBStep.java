@@ -16,6 +16,7 @@ public class CreateOSBStep implements PipelineStep {
     private static final Logger LOG = LogManager.getLogger(CreateOSBStep.class.getName());
 
     @Override
+    @SuppressWarnings("UseSpecificCatch")
     public StepResult execute(PipelineContext context) {
         try {
 

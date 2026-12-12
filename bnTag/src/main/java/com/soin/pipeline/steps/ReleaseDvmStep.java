@@ -24,6 +24,7 @@ public class ReleaseDvmStep implements PipelineStep {
     private static final String DVM_DIR = "DVMs";
 
     @Override
+    @SuppressWarnings("UseSpecificCatch")
     public StepResult execute(PipelineContext context) {
         String release = context.getRelease();
         if (release == null || release.isEmpty()) {

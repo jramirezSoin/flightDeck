@@ -6,8 +6,8 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+//import org.apache.logging.log4j.LogManager;
+//import org.apache.logging.log4j.Logger;
 import java.util.regex.Pattern;
 
 import javax.xml.XMLConstants;
@@ -21,7 +21,7 @@ public class SoaJarValidator implements JarValidator {
 
     // Revisión: ver recomendación R11 en bnTag/recomendaciones.txt.
 
-    private static final Logger LOG = LogManager.getLogger(SoaJarValidator.class.getName());
+    //private static final Logger LOG = LogManager.getLogger(SoaJarValidator.class.getName());
 
     private static final String COMPOSITE_FILE = "composite.xml";
     private static final String SCA_NS = "http://xmlns.oracle.com/sca/1.0";

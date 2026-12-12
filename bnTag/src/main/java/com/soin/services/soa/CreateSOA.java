@@ -13,8 +13,8 @@ public class CreateSOA {
     private static final String TEMPLATE_PATH = "/templates/BNCR_SOA_template_general_v1";
     private static final String PLACEHOLDER_NAME = "{NAME}";
     private static final String PLACEHOLDER_SNAME = "{SNAME}";
-    private static final String PLACEHOLDER_lowerNAME = "{name}";
-    private static final String PLACEHOLDER_lowerSNAME = "{sname}";
+    private static final String PLACEHOLDER_LOWER_NAME = "{name}";
+    private static final String PLACEHOLDER_LOWER_SNAME = "{sname}";
 
     public static void create(String soaName, Path destination, boolean isRest) throws IOException {
 
@@ -74,8 +74,8 @@ public class CreateSOA {
         return value
                 .replace(PLACEHOLDER_NAME, soaName)
                 .replace(PLACEHOLDER_SNAME, soaName.replace("BNCR_SOA_", ""))
-                .replace(PLACEHOLDER_lowerNAME, soaName.toLowerCase(java.util.Locale.ROOT))
-                .replace(PLACEHOLDER_lowerSNAME, soaName.replace("BNCR_SOA_", "").toLowerCase(java.util.Locale.ROOT));
+                .replace(PLACEHOLDER_LOWER_NAME, soaName.toLowerCase(java.util.Locale.ROOT))
+                .replace(PLACEHOLDER_LOWER_SNAME, soaName.replace("BNCR_SOA_", "").toLowerCase(java.util.Locale.ROOT));
     }
 
     private static void copyResourceDirectory(String resourcePath, Path destination, boolean isRest) throws IOException {

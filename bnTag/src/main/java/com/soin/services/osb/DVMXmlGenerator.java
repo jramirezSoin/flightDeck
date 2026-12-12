@@ -10,12 +10,10 @@ import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 import java.io.File;
-import java.util.List;
 
 public class DVMXmlGenerator {
 
-        private static final String NAMESPACE = "http://www.bea.com/alsb/tools/configjar/config";
-
+        
         public static void generate(
                         String projectName, String dvmNumber,
                         String dvmArea, String dvmComplexity,
