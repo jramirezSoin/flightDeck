@@ -19,7 +19,7 @@ TMP_DIR = "C:/Temp/osbinstance"  # mismo valor que el rm -rf de installBN.sh
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 DVM_AREA_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,59}$")
 DESCRIPTION_MAX = 200
-DVM_COMPLEXITIES =("simple", "complex", "ramificado")
+DVM_COMPLEXITIES =("Simple", "Complex", "Ramificado")
 
 STEPS_SOA = ["LoadContext", "UploadFileStep", "ImportStep", "ReleaseStep", "ValidationStep"]
 STEPS_SOA_CREATE = ["LoadContext", "CreateSOAStep"]

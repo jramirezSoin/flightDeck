@@ -112,6 +112,7 @@ public class ValidationStep implements PipelineStep {
         } catch (Exception e) {
             LOG.warning("No se pudo actualizar el checklist " + xlsx + ": "
                     + (e.getMessage() != null ? e.getMessage() : e.toString()));
+            e.printStackTrace();
         }
     }
 }

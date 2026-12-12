@@ -33,6 +33,7 @@ public class ExcelService {
     private static final String CUMPLE = "Cumple";
     private static final String NO_APLICA = "No aplica";
 
+
     /**
      * Llena el título de la hoja 1: servicio/pase (B4), responsable (B5) y fecha de
      * revisión (F4).
@@ -75,26 +76,26 @@ public class ExcelService {
 
                 Sheet sheet = wb.getSheet(servicio);
                 if (sheet == null) {
-
                     sheet = wb.getSheetAt(0);
                     int clonedIndex = wb.getSheetIndex(sheet);
                     Sheet newSheet = wb.cloneSheet(clonedIndex);
+                    LOG.info("Sheet "+servicio+" "+wb.getSheetIndex(newSheet));
                     wb.setSheetName(wb.getSheetIndex(newSheet), servicio);
-                    wb.setSheetOrder(servicio, 0);
+                    String sheetName = newSheet.getSheetName();
+                    wb.setSheetOrder(sheetName, 0);
 
                     int sheetIndex = wb.getSheetIndex("Hoja1");
-
                     if (sheetIndex != -1) {
+                        LOG.info("Borra Hoja1");
                         wb.removeSheetAt(sheetIndex);
                         sheet = wb.getSheetAt(1);
                         int row = 3;
 
                         for(String estado : Arrays.asList("total","Pendiente","Cumple","No cumple","No aplica")){
                             Cell cell = sheet.getRow(row++).getCell(1);
-                            cell.setCellFormula(cell.getCellFormula()+ "0");
+                            cell.setCellFormula("0");
                         }
                     }
-
                     List<String> SOA_CELLS = Arrays.asList(
                             "E23", "E24", "E25", "E26", "E27", "E28", "E29", "E30", "E31");
 
@@ -108,8 +109,7 @@ public class ExcelService {
                     for (String cellRef : OSB_CELLS) {
                         updateCell(newSheet, cellRef, osbStatus);
                     }
-
-                    sheet = wb.getSheetAt(1);
+                    sheet = wb.getSheet("Resumen");
 
                     int row = 3;
                     Cell cell = sheet.getRow(row++).getCell(1);
@@ -152,7 +152,7 @@ public class ExcelService {
                     }
 
                     FormulaEvaluator evaluator = wb.getCreationHelper().createFormulaEvaluator();
-                    sheet = wb.getSheetAt(1);
+                    sheet = wb.getSheet("Resumen");
                     int row = 3;
                     Cell cell = sheet.getRow(row++).getCell(1);
                     evaluator.evaluateFormulaCell(cell);
