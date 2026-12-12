@@ -5,6 +5,8 @@ import com.jcraft.jsch.Session;
 
 public class ScpSender {
 
+    // Revisión: ver recomendación R7 en bnTag/recomendaciones.txt.
+
     /** Tiempo máximo para establecer la conexión SSH. */
     private static final int CONNECT_TIMEOUT_MS = 30_000;
 

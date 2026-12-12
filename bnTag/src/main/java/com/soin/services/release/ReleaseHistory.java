@@ -9,7 +9,8 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Historial del release: <release>/control/historial.jsonl, un evento JSON por línea y solo se agrega
@@ -19,7 +20,9 @@ import java.util.logging.Logger;
  */
 public class ReleaseHistory {
 
-    private static final Logger LOG = Logger.getLogger(ReleaseHistory.class.getName());
+    // Revisión: ver recomendaciones R10 y R11 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(ReleaseHistory.class.getName());
 
     public static Path file(String releaseDir, String name) {
         return Paths.get(releaseDir, name, "control", "historial.jsonl");
@@ -50,7 +53,7 @@ public class ReleaseHistory {
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             LOG.info("Historial actualizado: " + historyFile);
         } catch (Exception e) {
-            LOG.warning("No se pudo registrar la instalación en el historial: "
+            LOG.warn("No se pudo registrar la instalación en el historial: "
                     + (e.getMessage() != null ? e.getMessage() : e.toString()));
         }
     }

@@ -1,0 +1,56 @@
+Revisión de mejoras para bnTag
+============================
+
+Revisión estática del código Java 8. Este documento sirve como lista de trabajo; las referencias R# aparecen como comentarios en los archivos Java relacionados. No se cambió la lógica de la aplicación.
+
+Orden sugerido
+--------------
+
+R1. Seguridad de rutas y nombres
+Validar --release y los nombres de proyecto antes de usarlos para crear carpetas o archivos. Rechazar valores vacíos, separadores y segmentos `..`; resolver con Path.normalize() y verificar que la ruta final siga dentro de dest.release.dir o del workspace. Revisar también la sustitución de nombres al generar desde plantillas.
+Archivos: services/release/ReleaseInfo.java, pipeline/steps/ReleaseStep.java, App.java, services/osb/CreateOSB.java, services/soa/CreateSOA.java.
+
+R2. Distinguir omisiones esperadas de fallos
+CheckDVMStep convierte cualquier excepción en SKIPPED y deja continuar el pipeline. Separar el caso esperado de “no hay número de DVM” de fallos de red, autenticación o generación; decidir explícitamente cuáles detienen el flujo.
+Archivo: pipeline/steps/CheckDVMStep.java.
+
+R3. Definir el contrato de --skipCompile
+Cuando se omite la compilación, el pipeline aún puede subir el JAR que encuentre en disco. Comprobar que exista y dejar claro si se permite reutilizar un artefacto anterior; valorar verificar fecha, hash o confirmación para reducir despliegues accidentales de versiones antiguas.
+Archivos: App.java, pipeline/steps/OSBCompile.java, pipeline/steps/UploadFileStep.java.
+
+R4. Normalizar complejidad DVM
+El valor predeterminado es `simple` en PipelineContext, mientras App valida mayúsculas y el uso/documentación no mantiene un único formato. Elegir valores canónicos (preferiblemente enum), aceptar de forma consistente mayúsculas/minúsculas y mapearlos al formato requerido por el XML.
+Archivos: App.java, pipeline/PipelineContext.java, services/osb/DVMXmlGenerator.java.
+
+R5. Separar responsabilidades en App
+Extraer el parseo de argumentos, la validación de combinaciones y la construcción de pipelines a componentes separados. Representar las opciones ya validadas en un objeto tipado para que los pasos no reciban estados contradictorios.
+Archivos: App.java, pipeline/PipelineContext.java.
+
+R6. Reducir el estado mutable de PipelineContext
+El contexto mezcla opciones de ejecución, configuración, rutas y resultados de pasos; muchos valores son String y las rutas se normalizan manualmente con `/`. Migrar gradualmente a tipos Path y enums, agrupar configuración por responsabilidad y corregir nombres como importUpdload.
+Archivo: pipeline/PipelineContext.java.
+
+R7. Inyectar dependencias de infraestructura
+Varios servicios estáticos dificultan pruebas aisladas y sustitución de SSH, Git, reloj y sistema de archivos. Introducir interfaces acotadas e inyectarlas en los pasos para probar decisiones sin servidor real.
+Archivos: pipeline/steps/*.java, services/ssh/*.java, services/git/GitService.java, services/release/*.java.
+
+R8. Consolidar generación desde plantillas
+CreateOSB y CreateSOA repiten copia, sustitución de placeholders, recorrido de directorios temporales y limpieza. Extraer una utilidad común de plantillas y conservar en cada servicio solo sus diferencias específicas.
+Archivos: services/osb/CreateOSB.java, services/soa/CreateSOA.java, services/release/CreateRelease.java.
+
+R9. Separar validación y efectos sobre el release
+ValidationStep valida el JAR, escribe archivos de control y actualiza el checklist Excel. Separar esos efectos secundarios; eliminar el printStackTrace residual y mantener los fallos de escritura visibles en el logger.
+Archivos: pipeline/steps/ValidationStep.java, services/validation/*.java, services/excel/ExcelService.java.
+
+R10. Hacer atómica la creación de metadatos e historial
+ReleaseInfo usa una secuencia comprobar-si-existe y luego escribir; ejecuciones simultáneas pueden competir. Usar creación atómica cuando aplique. Para historial, considerar bloqueo o una estrategia de escritura que preserve líneas completas ante concurrencia.
+Archivos: services/release/ReleaseInfo.java, services/release/ReleaseHistory.java.
+
+
+R12. Mejoras menores de legibilidad y errores
+Unificar nombres y estilo, retirar imports/código comentado innecesario, reducir catches amplios cuando se conozca la excepción esperada y evitar mensajes de error que oculten el paso o la causa original. Pipeline puede validar que no se agreguen pasos nulos y ofrecer un resultado final con el paso que falló.
+Archivos: Pipeline.java, pipeline/steps/*.java y servicios.
+
+Alcance de esta revisión
+-----------------------
+Recomendaciones basadas en lectura del código, sin cambios funcionales ni ejecución de Maven. Validar el comportamiento final en la VDI, especialmente despliegue con --skipCompile, creación de releases y fallos de DVM/SSH.

@@ -1,12 +1,24 @@
 package com.soin;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-import com.soin.logging.Logging;
 import com.soin.pipeline.Pipeline;
 import com.soin.pipeline.PipelineContext;
-import com.soin.pipeline.steps.*;
+import com.soin.pipeline.steps.CheckDVMStep;
+import com.soin.pipeline.steps.CheckReleaseStep;
+import com.soin.pipeline.steps.CreateOSBStep;
+import com.soin.pipeline.steps.CreateSOAStep;
+import com.soin.pipeline.steps.DeployTarget;
+import com.soin.pipeline.steps.GitStatusStep;
+import com.soin.pipeline.steps.ImportStep;
+import com.soin.pipeline.steps.LoadContext;
+import com.soin.pipeline.steps.OSBCompile;
+import com.soin.pipeline.steps.ReleaseDvmStep;
+import com.soin.pipeline.steps.ReleaseStep;
+import com.soin.pipeline.steps.UploadFileStep;
+import com.soin.pipeline.steps.ValidationStep;
 
 /**
  * Punto de entrada de bnTag: arma el pipeline según los parámetros y lo ejecuta.
@@ -14,7 +26,9 @@ import com.soin.pipeline.steps.*;
  */
 public class App {
 
-    private static final Logger LOG = Logger.getLogger(App.class.getName());
+    // Revisión: ver recomendaciones R1, R3, R4 y R5 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(App.class.getName());
 
     private static void printUsage() {
         System.out.println("Uso: bntag.sh -osb <OSB name> [--project] [--skipCompile] [--skipImport]");
@@ -30,20 +44,20 @@ public class App {
         System.out.println("--create: Crea un proyecto OSB nuevo en el workspace local a partir de la plantilla");
         System.out.println("--rest: Con --create, incluye el ProxyService REST");
         System.out.println("--dvmArea: Con --create, área de aplicación de la DVM (si falta, no se genera el XML de DVM)");
-        System.out.println("--dvmComplexity: Con --dvmArea, complejidad de la DVM: simple (por defecto), complex o ramificado");
+        System.out.println("--dvmComplexity: Con --dvmArea, complejidad de la DVM: Simple (por defecto), Complex o Ramificado");
         System.out.println("--release: sin -osb/-soa crea el release (con control/release.json); con -osb/-soa el release debe existir y se copia el JAR instalado a JARs/OSB o JARs/SOA; con -osb --create --dvmArea el release debe existir y el XML de DVM generado se copia a DVMs/");
         System.out.println("--description: Con --release (sin -osb/-soa), descripción que se guarda en release.json");
     }
 
     private static void fail(String message) {
-        LOG.severe(message);
+        LOG.warn(message);
         printUsage();
         System.exit(1);
     }
 
     public static void main(String[] args) {
 
-        Logging.configure();
+
 
         PipelineContext context = new PipelineContext();
         boolean hasDescription = false;
@@ -116,9 +130,9 @@ public class App {
                         if (i + 1 >= args.length) {
                             fail("Falta el valor después de --dvmComplexity");
                         }
-                        String complexity = args[++i].toLowerCase(java.util.Locale.ROOT);
-                        if (!complexity.equals("simple") && !complexity.equals("complex") && !complexity.equals("ramificado")) {
-                            fail("--dvmComplexity debe ser simple, complex o ramificado");
+                        String complexity = args[++i];
+                        if (!complexity.equals("Simple") && !complexity.equals("Complex") && !complexity.equals("Ramificado")) {
+                            fail("--dvmComplexity debe ser Simple, Complex o Ramificado");
                         }
                         context.setDvmComplexity(complexity);
                         break;
@@ -199,7 +213,7 @@ public class App {
             }
 
         } catch (Exception e) {
-            LOG.log(Level.SEVERE, "Error inesperado", e);
+            LOG.log(Level.WARN, "Error inesperado", e);
             System.exit(1);
         }
     }

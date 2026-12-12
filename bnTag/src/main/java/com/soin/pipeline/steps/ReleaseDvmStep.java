@@ -4,7 +4,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import com.soin.pipeline.PipelineContext;
 import com.soin.pipeline.PipelineStep;
@@ -18,7 +19,7 @@ import com.soin.services.release.ReleaseHistory;
  */
 public class ReleaseDvmStep implements PipelineStep {
 
-    private static final Logger LOG = Logger.getLogger(ReleaseDvmStep.class.getName());
+    private static final Logger LOG = LogManager.getLogger(ReleaseDvmStep.class.getName());
 
     private static final String DVM_DIR = "DVMs";
 

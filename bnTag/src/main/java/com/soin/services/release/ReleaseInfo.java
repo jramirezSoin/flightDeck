@@ -6,7 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Información del release: <release>/control/release.json (nombre, descripción, fecha de creación).
@@ -14,7 +15,9 @@ import java.util.logging.Logger;
  */
 public class ReleaseInfo {
 
-    private static final Logger LOG = Logger.getLogger(ReleaseInfo.class.getName());
+    // Revisión: ver recomendaciones R1 y R10 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(ReleaseInfo.class.getName());
 
     public static Path file(String releaseDir, String name) {
         return Paths.get(releaseDir, name, "control", "release.json");

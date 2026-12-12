@@ -2,7 +2,6 @@ package com.soin.services.ssh;
 
 import com.jcraft.jsch.ChannelExec;
 import com.jcraft.jsch.Session;
-import com.soin.logging.Logging;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -11,6 +10,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
 public class SshCommand {
+
+    // Revisión: ver recomendaciones R7 y R11 en bnTag/recomendaciones.txt.
 
     /** Tiempo máximo para establecer la conexión SSH. */
     private static final int CONNECT_TIMEOUT_MS = 30_000;
@@ -81,17 +82,6 @@ public class SshCommand {
             }
             session.disconnect();
 
-            // La salida remota ya se mostró en consola en vivo; aquí se guarda en el
-            // archivo de log (si está activo), también cuando el comando falla.
-            logRemoteOutput("stdout", output);
-            logRemoteOutput("stderr", error);
-        }
-    }
-
-    private static void logRemoteOutput(String name, ByteArrayOutputStream buffer) {
-        if (buffer.size() > 0) {
-            Logging.fileOnly("Salida remota (" + name + "):" + System.lineSeparator()
-                    + new String(buffer.toByteArray(), StandardCharsets.UTF_8));
         }
     }
 

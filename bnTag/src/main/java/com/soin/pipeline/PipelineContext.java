@@ -4,6 +4,8 @@ import java.util.List;
 
 public class PipelineContext {
 
+    // Revisión: ver recomendaciones R4, R5 y R6 en bnTag/recomendaciones.txt.
+
     private String host;
     private int port;
     private String scriptDir;

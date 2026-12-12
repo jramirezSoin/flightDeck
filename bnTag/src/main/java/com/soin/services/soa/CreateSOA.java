@@ -8,6 +8,8 @@ import java.nio.file.attribute.BasicFileAttributes;
 
 public class CreateSOA {
 
+    // Revisión: ver recomendación R8 en bnTag/recomendaciones.txt.
+
     private static final String TEMPLATE_PATH = "/templates/BNCR_SOA_template_general_v1";
     private static final String PLACEHOLDER_NAME = "{NAME}";
     private static final String PLACEHOLDER_SNAME = "{SNAME}";

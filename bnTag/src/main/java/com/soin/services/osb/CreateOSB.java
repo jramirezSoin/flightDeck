@@ -8,6 +8,8 @@ import java.nio.file.attribute.BasicFileAttributes;
 
 public class CreateOSB {
 
+    // Revisión: ver recomendaciones R1 y R8 en bnTag/recomendaciones.txt.
+
     private static final String TEMPLATE_PATH = "/templates/BNCR_OSB_template_general_v1";
     private static final String PLACEHOLDER_NAME = "{NAME}";
     private static final String PLACEHOLDER_SNAME = "{SNAME}";

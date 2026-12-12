@@ -1,19 +1,20 @@
 package com.soin.config;
 
-import java.util.logging.Logger;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 public class Config {
 
-    private static final Logger LOG = Logger.getLogger(Config.class.getName());
+    private static final Logger LOG = LogManager.getLogger(Config.class.getName());
 
     public static Properties prop = new Properties();
-    final static String propertiesFilePath = "config/application.properties";
+    static final String PROPERTIES_FILE_PATH = "config/application.properties";
 
     /**
      * Carga application.properties.
@@ -21,8 +22,8 @@ public class Config {
      * @throws IOException si el archivo no existe o no se puede leer
      */
     public static void loadProperties() throws IOException {
-        File file = new File(propertiesFilePath);
-        LOG.info("Cargando propiedades desde: " + file.getAbsolutePath());
+        File file = new File(PROPERTIES_FILE_PATH);
+        LOG.info("Cargando propiedades desde: {}",file.getAbsolutePath());
 
         try (InputStream input = new FileInputStream(file)) {
             prop.load(input);

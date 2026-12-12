@@ -1,6 +1,7 @@
 package com.soin.pipeline.steps;
 
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,7 +14,7 @@ import com.soin.services.soa.CreateSOA;
 
 public class CreateSOAStep implements PipelineStep {
 
-    private static final Logger LOG = Logger.getLogger(CreateSOAStep.class.getName());
+    private static final Logger LOG = LogManager.getLogger(CreateSOAStep.class.getName());
 
     @Override
     public StepResult execute(PipelineContext context) {

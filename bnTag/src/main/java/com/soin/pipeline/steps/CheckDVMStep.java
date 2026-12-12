@@ -1,9 +1,11 @@
 package com.soin.pipeline.steps;
 
 import java.nio.file.Paths;
-import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import com.soin.pipeline.PipelineContext;
 import com.soin.pipeline.PipelineStep;
@@ -18,7 +20,9 @@ import com.soin.services.ssh.SshCommand;
  */
 public class CheckDVMStep implements PipelineStep {
 
-    private static final Logger LOG = Logger.getLogger(CheckDVMStep.class.getName());
+    // Revisión: ver recomendación R2 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(CheckDVMStep.class.getName());
 
     private static final String OUTPUT_FILE = "templatesAtomicos.xml";
     private static final Pattern DVM_PATTERN = Pattern.compile("SIGUIENTE NUMERO DE DVM:\\s*(\\d+)");
@@ -36,7 +40,7 @@ public class CheckDVMStep implements PipelineStep {
 
             String command = "sh " + context.getScriptDir() + "checkNextProjectDVM.sh "
                     + SshCommand.shellQuote(context.getArchivo());
-            LOG.info("Comando SSH: " + command);
+            LOG.info("Comando SSH: {}", command);
 
             String resultado = SshCommand.execute(
                     context.getHost(),

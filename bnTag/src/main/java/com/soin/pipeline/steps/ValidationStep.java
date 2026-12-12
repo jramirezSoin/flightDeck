@@ -9,7 +9,8 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.util.stream.Collectors;
 
 import com.soin.pipeline.PipelineContext;
@@ -28,7 +29,9 @@ import com.soin.services.validation.Error;
  */
 public class ValidationStep implements PipelineStep {
 
-    private static final Logger LOG = Logger.getLogger(ValidationStep.class.getName());
+    // Revisión: ver recomendaciones R9 y R11 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(ValidationStep.class.getName());
 
     @Override
     public StepResult execute(PipelineContext context) {
@@ -90,7 +93,7 @@ public class ValidationStep implements PipelineStep {
             actualizarChecklist(context, carpeta, errors);
             return " (detalle en " + errorFile + ")";
         } catch (IOException e) {
-            LOG.warning("No se pudo escribir el archivo de control: " + e.getMessage());
+            LOG.warn("No se pudo escribir el archivo de control: " + e.getMessage());
             return " (no se pudo escribir el archivo de control: " + e.getMessage() + ")";
         }
     }
@@ -100,7 +103,7 @@ public class ValidationStep implements PipelineStep {
         try {
             ExcelService.setErrors(xlsx, errors, context.isOSB()? "OSB" : "SOA", context.getArchivo());
         } catch (Exception e) {
-            LOG.warning("No se pudo actualizar el checklist " + xlsx + ": "
+            LOG.warn("No se pudo actualizar el checklist " + xlsx + ": "
                     + (e.getMessage() != null ? e.getMessage() : e.toString()));
         }
     }
@@ -110,7 +113,7 @@ public class ValidationStep implements PipelineStep {
         try {
             ExcelService.normalizeCells(xlsx, context.isOSB()? "OSB" : "SOA", context.getArchivo());
         } catch (Exception e) {
-            LOG.warning("No se pudo actualizar el checklist " + xlsx + ": "
+            LOG.warn("No se pudo actualizar el checklist " + xlsx + ": "
                     + (e.getMessage() != null ? e.getMessage() : e.toString()));
             e.printStackTrace();
         }

@@ -6,11 +6,14 @@ import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class ImportService {
 
-    private static final Logger LOG = Logger.getLogger(ImportService.class.getName());
+    // Revisión: ver recomendación R7 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(ImportService.class.getName());
 
     /** Cantidad de líneas finales de la salida de configjar que se incluyen en el error. */
     private static final int TAIL_LINES = 20;

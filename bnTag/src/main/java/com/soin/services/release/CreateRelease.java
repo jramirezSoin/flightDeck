@@ -8,6 +8,8 @@ import java.nio.file.attribute.BasicFileAttributes;
 
 public class CreateRelease {
 
+    // Revisión: ver recomendación R8 en bnTag/recomendaciones.txt.
+
     private static final String TEMPLATE_PATH = "/templates/Release_Template";
     private static final String PLACEHOLDER_NAME = "{NAME}";
 

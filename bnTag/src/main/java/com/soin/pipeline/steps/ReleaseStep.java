@@ -1,6 +1,7 @@
 package com.soin.pipeline.steps;
 
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.nio.file.*;
@@ -14,7 +15,9 @@ import com.soin.services.release.*;
 
 public class ReleaseStep implements PipelineStep {
 
-    private static final Logger LOG = Logger.getLogger(ReleaseStep.class.getName());
+    // Revisión: ver recomendaciones R1, R3 y R10 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(ReleaseStep.class.getName());
 
     private DeployTarget target = null;
 
@@ -77,7 +80,7 @@ public class ReleaseStep implements PipelineStep {
             }
             ExcelService.setTitle(xlsx, context.getRelease(), responsable.trim());
         } catch (Exception e) {
-            LOG.warning("No se pudo actualizar el checklist " + xlsx + ": "
+            LOG.warn("No se pudo actualizar el checklist " + xlsx + ": "
                 + (e.getMessage() != null ? e.getMessage() : e.toString()));
         }
     }

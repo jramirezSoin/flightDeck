@@ -1,6 +1,7 @@
 package com.soin.pipeline.steps;
 
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 
 import com.soin.pipeline.PipelineContext;
@@ -11,7 +12,9 @@ import com.soin.services.osb.ConfigJarXmlGenerator;
 
 public class OSBCompile implements PipelineStep {
 
-    private static final Logger LOG = Logger.getLogger(OSBCompile.class.getName());
+    // Revisión: ver recomendación R3 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(OSBCompile.class.getName());
 
     @Override
     public StepResult execute(PipelineContext context) {

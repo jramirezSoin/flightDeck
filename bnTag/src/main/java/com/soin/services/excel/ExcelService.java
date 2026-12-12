@@ -8,7 +8,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.util.List;
 import java.util.Arrays;
 
@@ -28,7 +29,7 @@ import org.apache.poi.ss.usermodel.FormulaEvaluator;
  */
 public class ExcelService {
 
-    private static final Logger LOG = Logger.getLogger(ExcelService.class.getName());
+    private static final Logger LOG = LogManager.getLogger(ExcelService.class.getName());
     private static final String NO_CUMPLE = "No cumple";
     private static final String CUMPLE = "Cumple";
     private static final String NO_APLICA = "No aplica";
@@ -163,7 +164,7 @@ public class ExcelService {
                     }
 
                 } else {
-                    LOG.warning("No se encontró la hoja " + servicio
+                    LOG.warn("No se encontró la hoja " + servicio
                             + " en el checklist, no se pueden escribir los errores");
                     throw new IOException("No se encontró la hoja " + servicio + " en el checklist");
                 }

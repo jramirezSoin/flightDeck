@@ -1,6 +1,7 @@
 package com.soin.pipeline.steps;
 
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import com.soin.pipeline.PipelineContext;
 import com.soin.pipeline.PipelineStep;
@@ -13,7 +14,7 @@ import com.soin.services.release.ReleaseInfo;
  */
 public class CheckReleaseStep implements PipelineStep {
 
-    private static final Logger LOG = Logger.getLogger(CheckReleaseStep.class.getName());
+    private static final Logger LOG = LogManager.getLogger(CheckReleaseStep.class.getName());
 
     @Override
     public StepResult execute(PipelineContext context) {

@@ -1,6 +1,6 @@
 package com.soin.pipeline.steps;
-
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,7 +13,7 @@ import com.soin.services.osb.CreateOSB;
 
 public class CreateOSBStep implements PipelineStep {
 
-    private static final Logger LOG = Logger.getLogger(CreateOSBStep.class.getName());
+    private static final Logger LOG = LogManager.getLogger(CreateOSBStep.class.getName());
 
     @Override
     public StepResult execute(PipelineContext context) {

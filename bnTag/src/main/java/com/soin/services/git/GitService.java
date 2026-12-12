@@ -1,6 +1,7 @@
 package com.soin.services.git;
 
-import java.util.logging.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -11,7 +12,9 @@ import java.util.Arrays;
 
 public class GitService {
 
-    private static final Logger LOG = Logger.getLogger(GitService.class.getName());
+    // Revisión: ver recomendaciones R7 y R11 en bnTag/recomendaciones.txt.
+
+    private static final Logger LOG = LogManager.getLogger(GitService.class.getName());
 
     /**
      * Devuelve los recursos con cambios (git status) que pertenecen al OSB indicado,
