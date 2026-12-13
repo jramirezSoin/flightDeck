@@ -18,6 +18,7 @@ import com.soin.pipeline.steps.OSBCompile;
 import com.soin.pipeline.steps.ReleaseDvmStep;
 import com.soin.pipeline.steps.ReleaseStep;
 import com.soin.pipeline.steps.UploadFileStep;
+import com.soin.pipeline.steps.SizingStep;
 import com.soin.pipeline.steps.ValidationStep;
 
 /**
@@ -172,6 +173,7 @@ public class App {
                     .addStep(new LoadContext())
                     .addStep(new UploadFileStep(DeployTarget.SOA))
                     .addStep(new ImportStep(DeployTarget.SOA))
+                    .addStep(new SizingStep())
                     .addStep(new ReleaseStep(DeployTarget.SOA))
                     .addStep(new ValidationStep());
             }
@@ -198,6 +200,7 @@ public class App {
                     .addStep(new OSBCompile())
                     .addStep(new UploadFileStep(DeployTarget.OSB))
                     .addStep(new ImportStep(DeployTarget.OSB))
+                    .addStep(new SizingStep())
                     .addStep(new ReleaseStep(DeployTarget.OSB))
                     .addStep(new ValidationStep());
             } else if (!"".equals(context.getRelease())){
