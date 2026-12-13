@@ -10,7 +10,9 @@ import java.nio.file.Paths;
 import com.soin.pipeline.PipelineContext;
 import com.soin.pipeline.PipelineStep;
 import com.soin.pipeline.StepResult;
-import com.soin.services.soa.CreateSOA;
+import com.soin.services.util.CreateProject;
+import com.soin.services.util.ProjectType;
+//import com.soin.services.soa.CreateSOA;
 
 public class CreateSOAStep implements PipelineStep {
 
@@ -28,7 +30,8 @@ public class CreateSOAStep implements PipelineStep {
             }
 
             LOG.info("Creando SOA en " + context.getSoaPath() + "...");
-            CreateSOA.create(context.getArchivo(), carpeta, context.isRest());
+            //CreateSOA.create(context.getArchivo(), carpeta, context.isRest());
+            CreateProject.create(ProjectType.SOA, context.getArchivo(), carpeta, context.isRest());
 
             return StepResult.success("SOA creado correctamente en " + context.getSoaPath());
 
