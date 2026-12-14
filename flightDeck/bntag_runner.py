@@ -31,9 +31,9 @@ STEPS_OSB = ["LoadContext", "GitStatusStep", "OSBCompile", "UploadFileStep", "Im
              "ValidationStep"]
 STEPS_RELEASE = ["LoadContext", "ReleaseStep"]
 
-RE_RUNNING = re.compile(r"^Ejecutando: (\S+)\s*$")
-RE_RESULT = re.compile(r"^(\S+) -> (SUCCESS|FAILED|SKIPPED)\s*:?\s*(.*)$")
-RE_STOPPED = re.compile(r"^Pipeline detenido en: (\S+)\s*$")
+RE_RUNNING = re.compile(r"^(?:\w+: )?Ejecutando: (\S+)\s*$")
+RE_RESULT = re.compile(r"^(?:\w+: )?(\S+) -> (SUCCESS|FAILED|SKIPPED)\s*:?\s*(.*)$")
+RE_STOPPED = re.compile(r"^(?:\w+: )?Pipeline detenido en: (\S+)\s*$")
 
 
 class RunError(Exception):
