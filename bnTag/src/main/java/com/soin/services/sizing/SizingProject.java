@@ -37,4 +37,23 @@ public interface SizingProject {
     default String actualizarConteoPartnerLinks(Path jar, Path xlsx) throws IOException {
         return null;
     }
+
+        default String actualizarSync(Path jar, Path xlsx) throws IOException {
+        return null;
+    }
+
+
+    default String actualizarConteoActividades(Path jar, Path xlsx) throws IOException {
+        return null;
+    }
+
+    /**
+     * Indica en el cuestionario si el JAR tiene al menos un archivo .jca (SÍ / NO). Solo aplica
+     * a OSB; por defecto no hace nada.
+     *
+     * @return mensaje con el resultado, o null si la regla no aplica a este tipo
+     */
+    default String actualizarUsoJca(Path jar, Path xlsx) throws IOException {
+        return null;
+    }
 }

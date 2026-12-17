@@ -89,4 +89,20 @@ final class SchemaAverage {
         ExcelService.setSizingCell(xlsx, celda, cantidad);
         return etiqueta + ": " + celda + " = " + cantidad;
     }
+
+    /** Escribe "SÍ" en {@code celda} si el JAR tiene al menos un archivo con la extensión, si no "NO". */
+    static String existe(Path jarPath, Path xlsx, String extension, String celda, String etiqueta)
+            throws IOException {
+        boolean hay = false;
+        try (JarFile jar = new JarFile(jarPath.toFile())) {
+            Enumeration<JarEntry> entries = jar.entries();
+            while (entries.hasMoreElements() && !hay) {
+                JarEntry entry = entries.nextElement();
+                hay = !entry.isDirectory() && entry.getName().toLowerCase(Locale.ROOT).endsWith(extension);
+            }
+        }
+        String valor = hay ? "SÍ" : "NO";
+        ExcelService.setSizingCell(xlsx, celda, valor);
+        return etiqueta + ": " + celda + " = " + valor;
+    }
 }

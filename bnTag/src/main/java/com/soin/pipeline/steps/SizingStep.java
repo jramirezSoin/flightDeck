@@ -77,10 +77,23 @@ public class SizingStep implements PipelineStep {
             if (transformaciones != null) {
                 mensaje += "; " + transformaciones;
             }
+            String jca = sizing.actualizarUsoJca(jarPath, destino);
+            if (jca != null) {
+                mensaje += "; " + jca;
+            }
             String partnerLinks = sizing.actualizarConteoPartnerLinks(jarPath, destino);
             if (partnerLinks != null) {
                 mensaje += "; " + partnerLinks;
             }
+            String sync = sizing.actualizarSync(jarPath, destino);
+            if (sync != null) {
+                mensaje += "; " + sync;
+            }
+            String actividades = sizing.actualizarConteoActividades(jarPath, destino);
+            if (actividades != null) {
+                mensaje += "; " + actividades;
+            }
+            
             return StepResult.success(mensaje);
 
         } catch (Exception e) {
