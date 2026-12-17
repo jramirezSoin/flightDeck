@@ -64,6 +64,50 @@ public class ExcelService {
         }
     }
 
+    /**
+     * Escribe un valor de texto en una celda de la primera hoja del cuestionario de sizing.
+     * Se guarda vía temporal para no dejar el xlsx truncado si algo falla.
+     */
+    public static void setSizingCell(Path file, String cellRef, String value) throws IOException {
+        writeSizing(file, cellRef, value, null);
+    }
+
+    /** Igual que {@link #setSizingCell(Path, String, String)} pero con un valor numérico. */
+    public static void setSizingCell(Path file, String cellRef, double value) throws IOException {
+        writeSizing(file, cellRef, null, value);
+    }
+
+    private static void writeSizing(Path file, String cellRef, String text, Double number) throws IOException {
+        Path tmp = Files.createTempFile(file.getParent(), "sizing-", ".tmp");
+        try {
+            try (InputStream in = Files.newInputStream(file);
+                    Workbook wb = WorkbookFactory.create(in)) {
+                Sheet sheet = wb.getSheetAt(0);
+                if (number == null) {
+                    updateCell(sheet, cellRef, text);
+                } else {
+                    CellReference ref = new CellReference(cellRef);
+                    Row row = sheet.getRow(ref.getRow());
+                    if (row == null) {
+                        row = sheet.createRow(ref.getRow());
+                    }
+                    Cell cell = row.getCell(ref.getCol());
+                    if (cell == null) {
+                        cell = row.createCell(ref.getCol());
+                    }
+                    cell.setCellValue(number);
+                }
+                try (OutputStream out = Files.newOutputStream(tmp)) {
+                    wb.write(out);
+                }
+            }
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            LOG.info("Sizing actualizado: " + file + " (" + cellRef + " = " + (number == null ? text : number) + ")");
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
     public static void normalizeCells(Path file, String serviceType, String servicio) throws IOException {
         // Se escribe a un temporal y luego se reemplaza, para no dejar el xlsx truncado
         // si algo falla.
